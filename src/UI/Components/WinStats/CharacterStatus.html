@@ -1,64 +1,97 @@
 <div class="status-backdrop" aria-hidden="true"></div>
 <div class="character-status" role="dialog" aria-labelledby="character-status-title">
-	<header class="titlebar popup-heading">
-		<img class="header-icon" src="/src/UI/Components/popup-icons/character-status.png" alt="" />
-		<h2 id="character-status-title" class="popup-title">Character Status</h2>
+	<header class="status-header">
+		<h2 id="character-status-title">Character Status</h2>
 		<button class="close" type="button" aria-label="Close Character Status">×</button>
 	</header>
 	<div class="status-scroll">
+		<nav class="status-tabs" aria-label="Character views" hidden>
+			<button type="button" data-view="stats" aria-label="Stats" aria-pressed="true">
+				<svg class="tab-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+					<path d="M9 3v7m14-7v7M5 13h22M7 7H5v22h22V7h-2M11 7h10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+					<path d="M8 16h4v4H8zm6 0h4v4h-4zm6 0h4v4h-4zM8 22h4v4H8zm6 0h4v4h-4z" fill="currentColor" />
+				</svg>
+				<span class="status-tooltip" aria-hidden="true">Stats</span>
+			</button>
+			<button type="button" data-view="general" aria-label="Equipment" aria-pressed="false">
+				<svg class="tab-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+					<g fill="currentColor">
+						<path d="M4 3h5l14 14 2-2 2 2-3 3 5 5-4 4-5-5-3 3-2-2 2-2L4 8z" />
+						<path d="M28 3h-5L9 17l-2-2-2 2 3 3-5 5 4 4 5-5 3 3 2-2-2-2L28 8z" />
+					</g>
+				</svg>
+				<span class="status-tooltip" aria-hidden="true">Equipment</span>
+			</button>
+			<button type="button" data-view="costume" aria-label="Costume" aria-pressed="false">
+				<svg class="tab-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+					<path d="M11 4a5 5 0 0 0 10 0l3 1 8 6-5 7-3-2v13H8V16l-3 2-5-7 8-6z" fill="currentColor" />
+				</svg>
+				<span class="status-tooltip" aria-hidden="true">Costume</span>
+			</button>
+			<button type="button" data-view="title" aria-label="Title" aria-pressed="false">
+				<svg class="tab-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+					<path d="m3 10 8 6 5-10 5 10 8-6-4 15H7zm4 17h18v3H7z" fill="currentColor" />
+					<g fill="currentColor">
+						<circle cx="3" cy="9" r="2.5" />
+						<circle cx="16" cy="5" r="2.5" />
+						<circle cx="29" cy="9" r="2.5" />
+					</g>
+				</svg>
+				<span class="status-tooltip" aria-hidden="true">Title</span>
+			</button>
+		</nav>
 		<div class="profile">
 			<canvas class="portrait" width="96" height="96" aria-label="Character portrait"></canvas>
 			<div class="identity">
 				<strong class="character-name"></strong>
 				<span class="character-job"></span>
 			</div>
-			<span class="level-badge"></span>
-			<div class="points"><span aria-hidden="true">✦</span> Status Points <strong data-points="base">—</strong></div>
-		</div>
-		<div class="experience" aria-label="Character experience">
-			<div class="experience-row" data-exp="base">
-				<strong data-level></strong>
-				<span class="exp-label">EXP</span>
-				<div class="exp-track" role="progressbar" aria-label="Base experience" aria-valuemin="0" aria-valuemax="100">
-					<div class="exp-fill"></div>
-					<span class="exp-value"></span>
+			<div class="experience" aria-label="Character experience">
+				<div class="experience-row" data-exp="base">
+					<strong data-level></strong>
+					<div class="exp-track" role="progressbar" aria-label="Base experience" aria-valuemin="0" aria-valuemax="100">
+						<div class="exp-fill"></div>
+						<span class="exp-value"></span>
+					</div>
 				</div>
-			</div>
-			<div class="experience-row" data-exp="job">
-				<strong data-level></strong>
-				<span class="exp-label">EXP</span>
-				<div class="exp-track" role="progressbar" aria-label="Job experience" aria-valuemin="0" aria-valuemax="100">
-					<div class="exp-fill"></div>
-					<span class="exp-value"></span>
+				<div class="experience-row" data-exp="job">
+					<strong data-level></strong>
+					<div class="exp-track" role="progressbar" aria-label="Job experience" aria-valuemin="0" aria-valuemax="100">
+						<div class="exp-fill"></div>
+						<span class="exp-value"></span>
+					</div>
 				</div>
 			</div>
 		</div>
-		<div class="stat-columns">
-			<section class="stat-card">
-				<h3>Base Stats</h3>
-				<div class="allocation-rows" data-attributes="base"></div>
-			</section>
-			<section class="stat-card">
-				<h3>Battle Stats</h3>
-				<dl class="battle-rows" data-battle="base"></dl>
-			</section>
-		</div>
-		<details class="trait-details" hidden>
-			<summary>Trait Stats <span>Trait Points <strong data-points="trait">—</strong></span></summary>
-			<div class="stat-columns">
-				<section class="stat-card" aria-label="Trait attributes">
-					<div class="allocation-rows" data-attributes="trait"></div>
-				</section>
-				<section class="stat-card" aria-label="Advanced battle stats">
-					<dl class="battle-rows" data-battle="trait"></dl>
+		<section class="status-overview" aria-label="Battle stats">
+			<canvas class="stat-radar" width="300" height="250" aria-label="Base attributes chart"></canvas>
+			<dl class="battle-rows" data-battle="base"></dl>
+		</section>
+		<section class="status-primary">
+			<div class="stats-allocation">
+				<section class="stat-card" aria-labelledby="status-attributes">
+					<h3 id="status-attributes">Attributes</h3>
+					<div class="allocation-rows" data-attributes="base"></div>
 				</section>
 			</div>
-		</details>
-		<div class="guild" hidden></div>
+			<details class="trait-details" hidden>
+				<summary>Trait Stats <span>Trait Points <strong data-points="trait">—</strong></span></summary>
+				<div class="stat-columns">
+					<section class="stat-card" aria-label="Trait attributes">
+						<div class="allocation-rows" data-attributes="trait"></div>
+					</section>
+					<section class="stat-card" aria-label="Advanced battle stats">
+						<dl class="battle-rows" data-battle="trait"></dl>
+					</section>
+				</div>
+			</details>
+			<div class="guild" hidden></div>
+		</section>
+		<section class="status-equipment" hidden aria-label="Equipment details"></section>
 	</div>
 	<footer class="status-footer">
-		<span class="hint-icon" aria-hidden="true">i</span>
-		<p class="allocation-message" role="status">Tap + to allocate points.</p>
+		<div class="points"><span class="points-label">Available Attribute </span>Points: <strong data-points="base">—</strong></div>
+		<p class="allocation-message" role="status"></p>
 		<div class="footer-actions">
 			<button type="button" class="reset" disabled>Reset</button>
 			<button type="button" class="confirm" disabled>Confirm</button>

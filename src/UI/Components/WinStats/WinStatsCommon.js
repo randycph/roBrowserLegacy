@@ -8,8 +8,36 @@ import Preferences from 'Core/Preferences.js';
 import Session from 'Engine/SessionStorage.js';
 import UIManager from 'UI/UIManager.js';
 import { keepPanelInViewport } from '../RpgPanel.js';
-import htmlText from './CharacterStatus.html?raw&v=popup-headings';
-import cssText from './CharacterStatus.css?raw&v=popup-headings';
+import htmlText from './CharacterStatus.html?raw&v=character-status-layout-20261130';
+import cssText from './CharacterStatus.css?raw&v=character-status-layout-20261130';
+
+const embeddedEquipmentCss = `
+	:host([data-character-equipment]) {
+		position: relative !important;
+		inset: auto !important;
+		width: 100% !important;
+		height: auto !important;
+		transform: none !important;
+	}
+	:host([data-character-equipment]) :is(.titlebar, #tabs, .equipment-summary, .equipment-experience) {
+		display: none !important;
+	}
+	:host([data-character-equipment]) .equipment-main {
+		grid-template-rows: auto;
+	}
+	:host([data-character-equipment]) .panel {
+		display: block !important;
+	}
+	:host([data-character-equipment]) .equipment-window .panel {
+		display: grid !important;
+	}
+	:host([data-character-equipment]) .panel[data-active-tab]:not([data-active-tab="title"]) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	:host([data-character-equipment]) .panel[data-active-tab]:not([data-active-tab="title"]) .equipment-main {
+		display: none;
+	}
+`;
 
 const baseStats = ['str', 'agi', 'vit', 'int', 'dex', 'luk'];
 const traitStats = ['pow', 'sta', 'wis', 'spl', 'con', 'crt'];
@@ -31,7 +59,7 @@ const traitBattle = [
 	['H.PLUS', 'hplus'],
 	['C.RATE', 'crate']
 ];
-const defaultMessage = 'Tap + to allocate points.';
+const defaultMessage = '';
 
 function statCost(value, renewal) {
 	if (!renewal) {
@@ -57,13 +85,21 @@ function renderStatRow(stat) {
 	const label = stat.toUpperCase();
 	return `
 		<div class="stat-row" data-stat="${stat}">
-			<strong class="stat-label">${label}</strong>
+			<span class="stat-label">${stat[0].toUpperCase() + stat.slice(1)}</span>
 			<div class="stat-value">
 				<strong data-value>—</strong>
 				<span data-cost title="Points needed for the next increase">—</span>
 			</div>
-			<button type="button" data-adjust="-1" aria-label="Undo one ${label} increase" disabled>−</button>
-			<button type="button" data-adjust="1" aria-label="Increase ${label}" disabled>+</button>
+			<button type="button" data-adjust="-1" aria-label="Undo one ${label} increase" disabled>
+				<svg class="adjust-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+					<path d="M3 8h10" />
+				</svg>
+			</button>
+			<button type="button" data-adjust="1" aria-label="Increase ${label}" disabled>
+				<svg class="adjust-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+					<path d="M3 8h10M8 3v10" />
+				</svg>
+			</button>
 		</div>`;
 }
 
@@ -83,6 +119,7 @@ export function createWinStats({ name, hasTraits }) {
 	let profileTimer;
 	let embedAnchor;
 	let embedObserver;
+	let mountedEquipment;
 
 	if (hasTraits) {
 		traitStats.forEach((stat, index) => {
@@ -147,6 +184,115 @@ export function createWinStats({ name, hasTraits }) {
 		root.querySelector('.trait-details').hidden = !hasTraits || !(values.trait_point > 0 || traitStats.some(stat => values[stat] > 0));
 		root.querySelector('.reset').disabled = locked || draft.size === 0;
 		root.querySelector('.confirm').disabled = locked || draft.size === 0 || remaining.base < 0 || remaining.trait < 0;
+		drawStatRadar();
+	}
+
+	function drawStatRadar() {
+		const canvas = root.querySelector('.stat-radar');
+		const ctx = canvas.getContext('2d');
+		if (!ctx) {
+			return;
+		}
+
+		const scores = baseStats.map(stat => (values[stat] || 0) + (values[stat + '2'] || 0) + (draft.get(stat) || 0));
+		const maximum = Math.max(100, ...scores);
+		const centerX = canvas.width / 2;
+		const centerY = canvas.height / 2;
+		const radius = 92;
+		const point = (index, distance) => {
+			const angle = index * Math.PI / 3 - Math.PI / 2;
+			return [centerX + Math.cos(angle) * distance, centerY + Math.sin(angle) * distance];
+		};
+
+		function polygon(distances, fill, stroke) {
+			ctx.beginPath();
+			distances.forEach((distance, index) => {
+				ctx.lineTo(...point(index, distance));
+			});
+			ctx.closePath();
+			ctx.fillStyle = fill;
+			ctx.strokeStyle = stroke;
+			ctx.fill();
+			ctx.stroke();
+		}
+
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		for (const fraction of [1, .75, .5, .25]) {
+			polygon(baseStats.map(() => radius * fraction), '#64adfa29', '#79b3f7');
+		}
+		ctx.font = '600 16px Arial';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		baseStats.forEach((stat, index) => {
+			ctx.beginPath();
+			ctx.moveTo(centerX, centerY);
+			ctx.lineTo(...point(index, radius));
+			ctx.stroke();
+			ctx.fillStyle = '#243956';
+			ctx.fillText(stat[0].toUpperCase() + stat.slice(1), ...point(index, radius + 18));
+		});
+		polygon(scores.map(score => radius * Math.max(0, score) / maximum), '#ff554bad', '#dd473d');
+	}
+
+	function restoreEquipment() {
+		if (!mountedEquipment) {
+			return;
+		}
+		const { component: equipment, host, parent, sibling, wasVisible, originalTab } = mountedEquipment;
+		mountedEquipment = null;
+		host.removeAttribute('data-character-equipment');
+		if (host.parentNode !== root.querySelector('.status-equipment')) {
+			return;
+		}
+		parent.insertBefore(host, sibling?.parentNode === parent ? sibling : null);
+		originalTab?.click();
+		if (!wasVisible && host.style.display !== 'none') {
+			equipment.toggle();
+		}
+	}
+
+	function selectView(view) {
+		const panel = root.querySelector('.status-equipment');
+		if (view === 'stats') {
+			restoreEquipment();
+		} else {
+			const equipment = UIManager.getComponent('Equipment');
+			const host = equipment._host;
+			if (!host?.isConnected || host === embedAnchor) {
+				return;
+			}
+			if (!mountedEquipment) {
+				const wasVisible = host.style.display !== 'none';
+				const equipmentRoot = equipment.getRoot();
+				mountedEquipment = {
+					component: equipment,
+					host,
+					parent: host.parentNode,
+					sibling: host.nextSibling,
+					wasVisible,
+					originalTab: equipmentRoot.querySelector('#tabs a.selected')
+				};
+				if (!wasVisible) {
+					equipment.toggle();
+				}
+				if (!equipmentRoot.querySelector('[data-character-equipment-style]')) {
+					const style = document.createElement('style');
+					style.dataset.characterEquipmentStyle = '';
+					style.textContent = embeddedEquipmentCss;
+					equipmentRoot.append(style);
+				}
+				host.setAttribute('data-character-equipment', '');
+				panel.append(host);
+			}
+			equipment.getRoot().querySelector(`#tabs a[href="#${view}"]`)?.click();
+		}
+		const stats = view === 'stats';
+		panel.hidden = stats;
+		root.querySelector('.status-primary').hidden = !stats;
+		root.querySelector('.status-overview').hidden = !stats;
+		for (const tab of root.querySelectorAll('[data-view]')) {
+			tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
+		}
 	}
 
 	function renderBattle() {
@@ -209,7 +355,8 @@ export function createWinStats({ name, hasTraits }) {
 		const entity = Session.Entity;
 		setText('.character-name', entity?.display?.name || '');
 		setText('.character-job', MonsterTable[entity?.job] || '');
-		setText('.level-badge', `Lv. ${entity?.clevel ?? '—'}`);
+		setText('[data-vital="hp"]', entity?.life?.hp ?? '—');
+		setText('[data-vital="sp"]', entity?.life?.sp ?? '—');
 		renderExperience('base', 'Base', entity?.clevel, BasicInfo.base_exp, BasicInfo.base_exp_next);
 		renderExperience('job', 'Job', entity?.joblevel, BasicInfo.job_exp, BasicInfo.job_exp_next);
 
@@ -245,7 +392,6 @@ export function createWinStats({ name, hasTraits }) {
 		} else {
 			draft.delete(stat);
 		}
-		setText('.allocation-message', draft.size ? 'Confirm to spend your points.' : defaultMessage);
 		renderAllocations();
 	}
 
@@ -327,8 +473,16 @@ export function createWinStats({ name, hasTraits }) {
 		component._host.style.display = visible ? '' : 'none';
 		root.querySelector('.character-status').setAttribute('aria-modal', String(!embedAnchor));
 		if (visible) {
+			const equipment = UIManager.getComponent('Equipment');
+			const equipmentRoot = equipment._host && equipment.getRoot();
+			for (const tab of root.querySelectorAll('[data-view]:not([data-view="stats"])')) {
+				tab.disabled = Boolean(embedAnchor) || !equipment._host?.isConnected ||
+					(tab.dataset.view !== 'general' && !equipmentRoot?.querySelector(`#tabs a[href="#${tab.dataset.view}"]`));
+			}
 			refreshProfile();
 			profileTimer = setInterval(refreshProfile, 1000);
+		} else {
+			selectView('stats');
 		}
 	}
 
@@ -358,7 +512,10 @@ export function createWinStats({ name, hasTraits }) {
 			}
 
 			root.querySelector(`[data-attributes="${pool}"]`).innerHTML = stats.map(renderStatRow).join('');
-			root.querySelector(`[data-battle="${pool}"]`).innerHTML = battles.map(([label, stat]) => `
+			const vitals = pool === 'base'
+				? '<div class="battle-row"><dt>HP</dt><dd data-vital="hp">—</dd></div><div class="battle-row"><dt>SP</dt><dd data-vital="sp">—</dd></div>'
+				: '';
+			root.querySelector(`[data-battle="${pool}"]`).innerHTML = vitals + battles.map(([label, stat]) => `
 				<div class="battle-row"><dt>${label}</dt><dd data-battle-value="${stat}">—</dd></div>`).join('');
 		}
 		for (const row of root.querySelectorAll('[data-stat]')) {
@@ -385,13 +542,16 @@ export function createWinStats({ name, hasTraits }) {
 		close.addEventListener('mousedown', event => event.stopImmediatePropagation());
 		close.addEventListener('click', () => setVisible(false));
 		root.querySelector('.status-scroll').addEventListener('wheel', event => event.stopPropagation());
+		for (const tab of root.querySelectorAll('[data-view]')) {
+			tab.addEventListener('click', () => selectView(tab.dataset.view));
+		}
 
 		// Match the attendance backdrop so taps outside the dialog stay out of the game.
 		const backdrop = root.querySelector('.status-backdrop');
 		for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'wheel']) {
 			backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
 		}
-		this.draggable('.titlebar');
+		this.draggable('.status-header');
 		keepPanelInViewport(this._host, () => !embedAnchor);
 	};
 
