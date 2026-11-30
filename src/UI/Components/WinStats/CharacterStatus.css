@@ -422,13 +422,13 @@
 @media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
 	:host(:not(.stats-embedded)) {
 		inset: 0 0 0 auto !important;
-		width: min(100vw, clamp(285px, 50vw, 460px));
+		width: min(100vw, clamp(380px, 66vw, 650px));
 	}
 
 	:host(:not(.stats-embedded)) .character-status {
 		--inset: 10px;
-		--adjust-size: clamp(30px, 8dvh, 36px);
-		--close-size: 34px;
+		--adjust-size: clamp(28px, 7.5dvh, 34px);
+		--close-size: clamp(28px, 8.7dvh, 34px);
 		--title-size: 16px;
 		height: 100dvh;
 		max-height: none;
@@ -442,22 +442,37 @@
 	}
 
 	:host(:not(.stats-embedded)) .status-scroll {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 7px;
-		padding-block: 7px;
+		grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+		gap: 6px 8px;
+		padding-block: 5px;
 	}
 
-	:host(:not(.stats-embedded)) .status-primary {
-		grid-row: 2;
+	:host(:not(.stats-embedded)) .status-overview {
+		gap: 3px;
+		padding: 5px;
+	}
+
+	:host(:not(.stats-embedded)) .stat-radar {
+		height: clamp(72px, 24dvh, 145px);
+	}
+
+	:host(:not(.stats-embedded)) .battle-rows {
+		gap: 0 5px;
+		padding: 3px 4px;
+		font-size: .88em;
+	}
+
+	:host(:not(.stats-embedded)) .battle-row {
+		padding-block: 2px;
 	}
 
 	:host(:not(.stats-embedded)) .profile {
 		gap: 7px;
-		padding: 0 0 6px;
+		padding: 0 0 4px;
 	}
 
 	:host(:not(.stats-embedded)) .portrait {
-		width: 43px;
+		width: clamp(32px, 10.7dvh, 43px);
 		border-radius: 6px;
 	}
 
@@ -474,12 +489,25 @@
 		clip-path: inset(50%);
 	}
 
+	:host(:not(.stats-embedded)) .allocation-rows {
+		gap: 2px;
+	}
+
 	:host(:not(.stats-embedded)) .stat-row {
-		padding-block: 1px;
+		grid-template-columns: minmax(3ch, 1fr) minmax(0, 12ch) repeat(2, var(--adjust-size));
+		gap: clamp(3px, 1vw, 8px);
+		padding: 0 5px;
+	}
+
+	:host(:not(.stats-embedded)) .stat-value {
+		gap: 0 2px;
+		min-height: calc(var(--adjust-size) - 7px);
+		padding-inline: 2px;
+		font-size: .92em;
 	}
 
 	:host(:not(.stats-embedded)) .status-footer {
-		padding-block-end: max(7px, env(safe-area-inset-bottom, 0px));
+		padding-block: 5px max(5px, env(safe-area-inset-bottom, 0px));
 	}
 
 	:host(:not(.stats-embedded)) .points {
