@@ -427,7 +427,7 @@
 
 	:host(:not(.stats-embedded)) .character-status {
 		--inset: 10px;
-		--adjust-size: clamp(28px, 7.5dvh, 34px);
+		--adjust-size: clamp(28px, 7.5dvh, 44px);
 		--close-size: clamp(28px, 8.7dvh, 34px);
 		--title-size: 16px;
 		height: 100dvh;
@@ -516,5 +516,41 @@
 
 	:host(:not(.stats-embedded)) .points-label {
 		display: none;
+	}
+	@media (min-height: 360px) {
+		:host(:not(.stats-embedded)) .status-scroll:has(.status-primary:not([hidden])) {
+			grid-template-rows: auto minmax(min-content, 1fr);
+			align-items: stretch;
+		}
+
+		:host(:not(.stats-embedded)) .status-overview {
+			position: relative;
+			grid-template-rows: minmax(clamp(72px, 24dvh, 145px), 1fr) minmax(min-content, 1fr);
+		}
+
+		:host(:not(.stats-embedded)) .stat-radar {
+			position: absolute;
+			inset: 0;
+			grid-area: 1 / 1 / 2 / 2;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+		}
+
+		:host(:not(.stats-embedded)) .status-overview > .battle-rows {
+			grid-row: 2;
+		}
+
+		:host(:not(.stats-embedded)) .status-primary {
+			grid-template-rows: minmax(min-content, 1fr);
+		}
+
+		:host(:not(.stats-embedded)) :is(.stats-allocation, .stats-allocation .stat-card) {
+			display: grid;
+		}
+
+		:host(:not(.stats-embedded)) .stats-allocation .allocation-rows {
+			grid-auto-rows: minmax(min-content, 1fr);
+		}
 	}
 }
