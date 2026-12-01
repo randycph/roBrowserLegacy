@@ -1,6 +1,7 @@
 import DB from 'DB/DBManager.js';
 import ItemType from 'DB/Items/ItemType.js';
 import ShortCut from 'UI/Components/ShortCut/ShortCut.js';
+import UIManager from 'UI/UIManager.js';
 
 const categories = [
 	['all', 'All', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
@@ -59,15 +60,22 @@ function canUse(item) {
 	return category === 'consumable' || category === 'card';
 }
 
-export function setupInventoryPanel(component, { favoriteTab, inspect, setFavorite }) {
+export function setupInventoryPanel(component, { favoriteTab, setFavorite }) {
 	const root = component.getRoot();
 	const find = selector => root.querySelector(selector);
 	const content = find('.content');
 	const scroll = find('.scroll-host');
 	const shortcuts = find('.shortcut-choices');
+	const saleQuantity = find('.sell-quantity');
+	const saleAmount = find('.sell-amount');
+	const saleMax = find('#inventory-sell-max');
+	const sellButton = find('.sell-selection');
+	const saleMinus = find('.sell-minus');
+	const salePlus = find('.sell-plus');
 	let category = 'all';
 	let selection = null;
 	let scheduled = false;
+	let saleItemKey = null;
 
 	function message(text = '') {
 		const node = find('.inventory-message');
@@ -75,11 +83,19 @@ export function setupInventoryPanel(component, { favoriteTab, inspect, setFavori
 		node.textContent = text;
 	}
 
+	function syncSaleButtons() {
+		const count = saleAmount.valueAsNumber;
+		sellButton.disabled = !saleAmount.validity.valid || !Number.isSafeInteger(count);
+		saleMinus.disabled = count <= 1;
+		salePlus.disabled = count >= Number(saleAmount.max);
+	}
+
 	function renderSelection(entry) {
 		const selectionInfo = find('.selection-info');
 		selectionInfo.hidden = !entry;
 		if (!entry) {
 			shortcuts.hidden = true;
+			saleItemKey = null;
 			return;
 		}
 
@@ -96,6 +112,94 @@ export function setupInventoryPanel(component, { favoriteTab, inspect, setFavori
 		const use = find('.use-selection');
 		use.disabled = !canUse(entry.item);
 		use.textContent = entry.category === 'equipment' || entry.item.type === ItemType.AMMO ? 'Equip' : 'Use';
+		const restriction = DB.getItemInfo(entry.item.ITID).moveInfo;
+		const restricted = restriction?.NPCSale === true ||
+			Boolean(component.npcsalelock && entry.item.PlaceETCTab);
+		const max = entry.item.count ?? 1;
+		const itemKey = `${entry.item.index}:${entry.item.ITID}`;
+		sellButton.hidden = saleQuantity.hidden = restricted || max < 1;
+		if (saleQuantity.hidden) {
+			saleItemKey = null;
+			return;
+		}
+
+		saleAmount.max = String(max);
+		saleMax.textContent = `Max ${max}`;
+		if (saleItemKey !== itemKey) {
+			saleAmount.value = String(max);
+		} else if (saleAmount.valueAsNumber > max) {
+			saleAmount.value = String(max);
+		}
+		saleItemKey = itemKey;
+		syncSaleButtons();
+	}
+
+	function closeItemInfo() {
+		find('.item-info-backdrop').hidden = true;
+	}
+
+	function openItemInfo(entry) {
+		if (!entry) {
+			return;
+		}
+
+		const info = DB.getItemInfo(entry.item.ITID);
+		const icon = entry.node.querySelector('.icon');
+		const backdrop = find('.item-info-backdrop');
+		find('.item-info-art').style.backgroundImage = icon.style.backgroundImage;
+		find('.item-info-name').textContent = entry.name;
+		find('.item-info-category').textContent = categories.find(([key]) => key === entry.category)?.[1] ?? 'Misc';
+		find('.item-info-quantity').textContent = `Qty: ${entry.item.count || 1}`;
+		find('.item-info-description').textContent = entry.description;
+
+		const properties = find('.item-info-properties');
+		properties.replaceChildren();
+		const propertyValues = [['Type', categories.find(([key]) => key === entry.category)?.[1] ?? 'Misc']];
+		const weight = info.Weight ?? info.weight;
+		if (Number.isFinite(Number(weight))) {
+			propertyValues.push(['Weight', String(Number(weight))]);
+		}
+		for (const [label, value] of propertyValues) {
+			const row = document.createElement('div');
+			row.className = 'item-info-property';
+			const heading = document.createElement('strong');
+			heading.textContent = `${label}:`;
+			const propertyValue = document.createElement('span');
+			propertyValue.textContent = value;
+			row.append(heading, propertyValue);
+			properties.append(row);
+		}
+
+		const restrictions = find('.item-transfer-info');
+		const transferValues = find('.item-transfer-values');
+		transferValues.replaceChildren();
+		const moveInfo = info.moveInfo;
+		if (moveInfo && Object.keys(moveInfo).length) {
+			const labels = {
+				Drop: 'Drop',
+				Exchange: 'Trade',
+				Storage: 'Storage',
+				Cart: 'Cart',
+				NPCSale: 'NPC Sale',
+				Mail: 'Mail',
+				Auction: 'Auction',
+				GuildStorage: 'Guild Storage'
+			};
+			for (const [key, label] of Object.entries(labels)) {
+				if (typeof moveInfo[key] !== 'boolean') {
+					continue;
+				}
+				const value = document.createElement('span');
+				value.className = moveInfo[key] ? 'allowed' : 'restricted';
+				value.textContent = `${label}: ${moveInfo[key] ? 'Allowed' : 'Restricted'}`;
+				transferValues.append(value);
+			}
+		}
+		restrictions.hidden = transferValues.childElementCount === 0;
+		find('.item-info-use').disabled = !canUse(entry.item);
+		find('.item-info-use').textContent = entry.category === 'equipment' || entry.item.type === ItemType.AMMO ? 'Equip' : 'Use';
+		backdrop.hidden = false;
+		find('.close-item-info').focus();
 	}
 
 	function refresh() {
@@ -216,10 +320,54 @@ export function setupInventoryPanel(component, { favoriteTab, inspect, setFavori
 			component.useItem(item);
 		}
 	});
+	function stepSaleQuantity(delta) {
+		const count = saleAmount.valueAsNumber;
+		const next = Number.isSafeInteger(count) ? count + delta : 1;
+		saleAmount.value = String(Math.max(1, Math.min(Number(saleAmount.max), next)));
+		syncSaleButtons();
+	}
+
+	saleAmount.addEventListener('input', syncSaleButtons);
+	saleMinus.addEventListener('click', () => stepSaleQuantity(-1));
+	salePlus.addEventListener('click', () => stepSaleQuantity(1));
+	sellButton.addEventListener('click', () => {
+		const item = selectedItem();
+		const count = saleAmount.valueAsNumber;
+		const store = UIManager.getComponent('NpcStore');
+		if (item && store?.sellInventoryItem?.(item, count, result => {
+			message(result ? `Sold ×${result.count.toLocaleString()} · +${result.zeny.toLocaleString()} Zeny` : 'The sale failed.');
+		})) {
+			message('Selling…');
+		} else if (item && store?.queueInventorySale?.(item, count)) {
+			message('Added to the shop sale.');
+		} else {
+			message('Unable to sell this item right now.');
+		}
+	});
 	find('.inspect-selection').addEventListener('click', event => {
+		event.preventDefault();
+		event.stopPropagation();
+		const item = selectedItem();
 		const node = content.querySelector(`.item[data-index="${selection}"]`);
-		if (node) {
-			inspect(node, event);
+		const info = item && DB.getItemInfo(item.ITID);
+		if (item && node && info) {
+			const name = DB.getItemName(item, { showItemOptions: false }).replace(/<\/?font\b[^>]*>/gi, '');
+			const description = itemDescription(item, info);
+			openItemInfo({ item, node, name, description, category: itemCategory(item, info, description) });
+		}
+	});
+	find('.close-item-info').addEventListener('click', closeItemInfo);
+	find('.item-info-close').addEventListener('click', closeItemInfo);
+	find('.item-info-backdrop').addEventListener('click', event => {
+		if (event.target === event.currentTarget) {
+			closeItemInfo();
+		}
+	});
+	find('.item-info-use').addEventListener('click', () => {
+		const item = selectedItem();
+		if (item && canUse(item)) {
+			closeItemInfo();
+			component.useItem(item);
 		}
 	});
 	find('.shortcut-selection').addEventListener('click', () => {

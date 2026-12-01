@@ -179,7 +179,6 @@ export function createInventory(config) {
 		if (modernPanel) {
 			inventoryPanel = setupInventoryPanel(this, {
 				favoriteTab,
-				inspect: (node, event) => onItemInfo.call(node, event),
 				setFavorite: (event, favorite) => onTabDrop(event, favorite)
 			});
 			this._setupScrollbars = function setupScrollbars() {};
@@ -1010,6 +1009,9 @@ export function createInventory(config) {
 				Component.onUseCard(item.index);
 				break;
 			case ItemType.DELAYCONSUME:
+				if (item.ITID === 611 || item.ITID === 12325) {
+					Component.onUseItem(item.index);
+				}
 				break;
 			case ItemType.WEAPON:
 			case ItemType.ARMOR:

@@ -1061,6 +1061,22 @@ NpcStore.canQueueInventorySale = function canQueueInventorySale(item) {
 	return Boolean(item && NpcStore.isSellingInventory() && _input[item.index] && !(Inventory.npcsalelock && item.PlaceETCTab));
 };
 
+NpcStore.queueInventorySale = function queueInventorySale(item, count) {
+	if (!NpcStore.canQueueInventorySale(item) || !_output[item.index] || !Number.isSafeInteger(count) || count < 1 ||
+		count > (_input[item.index].count ?? 1) - (_output[item.index]?.count ?? 0)) {
+		return false;
+	}
+	const root = NpcStore.getRoot();
+	transferItem(
+		root.querySelector('.InputWindow .content'),
+		root.querySelector('.OutputWindow .content'),
+		true,
+		item.index,
+		count
+	);
+	return true;
+};
+
 NpcStore.receiveInventoryItemStack = function receiveInventoryItemStack(item) {
 	return item ? transferSellItemStack(item.index) : false;
 };

@@ -1,6 +1,6 @@
 <div class="rpg-window inventory-window" role="dialog" aria-labelledby="inventory-heading">
-	<header class="titlebar popup-heading">
-		<img class="header-icon" src="/src/UI/Components/Inventory/inventory-emblem.webp" alt="" />
+	<header class="titlebar popup-heading inventory-header">
+		<img class="inventory-logo" src="/applications/pwa/assets/ragnarok-forever-logo.png" alt="" />
 		<h2 id="inventory-heading" class="popup-title">Inventory</h2>
 		<button class="close" type="button" aria-label="Close Inventory">×</button>
 	</header>
@@ -10,7 +10,7 @@
 		<div class="inventory-main">
 			<div class="inventory-workspace">
 				<div class="container">
-					<div class="scroll-host" aria-label="Inventory items">
+					<div class="scroll-host" tabindex="0" aria-label="Inventory items">
 						<div class="content" role="listbox" aria-label="Inventory items"></div>
 					</div>
 				</div>
@@ -18,7 +18,7 @@
 					<div class="selection-info" hidden>
 						<div class="detail-summary">
 							<div class="detail-icon">
-								<button class="inspect-selection" type="button" aria-label="Item Info" title="Item Info">
+								<button class="inspect-selection" type="button" aria-label="View item information" title="View item information">
 									<span class="inspect-eye" aria-hidden="true"></span>
 								</button>
 							</div>
@@ -29,15 +29,54 @@
 							</div>
 						</div>
 						<p class="detail-description" tabindex="0" aria-label="Item description"></p>
-						<div class="detail-actions">
-							<button class="pill primary use-selection" type="button">Use</button>
-							<button class="pill gold shortcut-selection" type="button">Shortcut</button>
+						<div class="detail-transaction">
+							<div class="sell-quantity" hidden>
+								<label for="inventory-sell-amount">Quantity <small id="inventory-sell-max"></small></label>
+								<button class="sell-minus" type="button" aria-label="Decrease sale quantity">−</button>
+								<input id="inventory-sell-amount" class="sell-amount" type="number" inputmode="numeric" min="1" step="1" value="1" aria-describedby="inventory-sell-max" />
+								<button class="sell-plus" type="button" aria-label="Increase sale quantity">+</button>
+							</div>
+							<div class="detail-actions">
+								<button class="pill primary use-selection" type="button">Use</button>
+								<button class="pill gold shortcut-selection" type="button">Shortcut</button>
+								<button class="pill sell-selection" type="button">Sell</button>
+							</div>
 						</div>
 						<div class="shortcut-choices" hidden aria-label="Hotkey slots"></div>
-						<p class="inventory-message" role="status" hidden></p>
 					</div>
+					<p class="inventory-message" role="status" hidden></p>
 				</aside>
 			</div>
 		</div>
+	</div>
+	<div class="item-info-backdrop" hidden>
+		<section class="item-info-dialog" role="dialog" aria-modal="true" aria-labelledby="item-info-heading">
+			<header class="popup-heading">
+				<h2 id="item-info-heading" class="popup-title">Item Info</h2>
+				<button class="close close-item-info" type="button" aria-label="Close item information">×</button>
+			</header>
+			<div class="item-info-content">
+				<div class="item-info-summary">
+					<div class="item-info-art" aria-hidden="true"></div>
+					<div class="item-info-overview">
+						<strong class="item-info-name"></strong>
+						<div class="item-info-meta">
+							<span class="item-info-category"></span>
+							<span class="item-info-quantity"></span>
+						</div>
+						<p class="item-info-description"></p>
+						<div class="item-info-properties"></div>
+					</div>
+				</div>
+				<div class="item-transfer-info" hidden>
+					<strong>Transfer Restrictions</strong>
+					<div class="item-transfer-values"></div>
+				</div>
+				<div class="item-info-actions">
+					<button class="pill primary item-info-use" type="button">Use</button>
+					<button class="pill item-info-close" type="button">Close</button>
+				</div>
+			</div>
+		</section>
 	</div>
 </div>
