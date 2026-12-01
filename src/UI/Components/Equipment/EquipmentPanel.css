@@ -60,8 +60,6 @@
 	pointer-events: none;
 }
 
-.equipment-touch-heading { display: none; }
-
 :is(#EquipmentV3, #EquipmentV4).equipment-window .panel {
 	display: grid;
 	grid-template-columns: minmax(0, 2.02fr) minmax(0, 1fr);
@@ -82,22 +80,21 @@
 }
 
 .equipment-window .profile {
-	padding-inline: clamp(10px, 4vw, 56px) clamp(72px, 10vw, 146px);
-	background: url('/src/UI/Components/Equipment/equipment-profile-mark.svg') right 26px center / 105px auto no-repeat;
+	padding-inline: clamp(10px, 4vw, 56px);
 }
 
 .equipment-window .experience-row {
 	grid-template-columns: 11ch minmax(0, 1fr);
 }
 
-.equipment-desktop-heading {
+#equipment-heading {
 	display: inline-flex;
 	align-items: center;
 	gap: 10px;
 }
 
-.equipment-desktop-heading::before,
-.equipment-desktop-heading::after {
+#equipment-heading::before,
+#equipment-heading::after {
 	content: '';
 	width: 20px;
 	height: 14px;
@@ -500,9 +497,8 @@
 		background-image: none;
 	}
 
-	.equipment-desktop-heading, .equipment-logo { display: none; }
-	.equipment-touch-heading { display: inline; }
-	.equipment-window .profile { gap: 7px; padding-inline: 0; background-image: none; }
+	#equipment-heading::before, #equipment-heading::after, .equipment-logo { display: none; }
+	.equipment-window .profile { gap: 7px; padding-inline: 0; }
 	.equipment-window .portrait { width: clamp(38px, 10.7dvh, 58px); border-radius: 7px; }
 	.equipment-window .experience { padding-inline-start: 5px; }
 

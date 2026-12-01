@@ -102,12 +102,11 @@ export function setupEquipmentPanel(component) {
 
 	window.classList.add('equipment-window');
 	window.setAttribute('role', 'dialog');
-	window.setAttribute('aria-label', 'Equipment');
+	window.setAttribute('aria-labelledby', 'equipment-heading');
 	window.setAttribute('aria-modal', 'true');
-	window.querySelector('.titlebar').outerHTML = renderCharacterHeader('equipment-heading', 'Character Status', 'Equipment');
+	window.querySelector('.titlebar').outerHTML = renderCharacterHeader('equipment-heading', 'Equipments');
 	const header = window.querySelector('.status-header');
 	header.classList.add('titlebar');
-	header.querySelector('h2').innerHTML = '<span class="equipment-desktop-heading">Character Status</span><span class="equipment-touch-heading">Equipment</span>';
 	header.insertAdjacentHTML('afterbegin', '<img class="equipment-logo" src="/applications/pwa/assets/ragnarok-forever-logo.png" alt="Ragnarok Forever">');
 
 	const backdrop = document.createElement('div');
