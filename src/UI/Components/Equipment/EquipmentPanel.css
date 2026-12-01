@@ -435,19 +435,9 @@
 	#equipment-heading::before, #equipment-heading::after, .equipment-logo { display: none; }
 	.equipment-stage { --gear-size: clamp(36px, 11.3dvh, 48px); gap: 5px; padding: 6px; }
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage table {
-		grid-template-columns: repeat(2, var(--gear-size)) minmax(0, 1fr) repeat(2, var(--gear-size));
-		grid-template-rows: repeat(3, var(--gear-size));
-		gap: 3px;
+		grid-template-columns: var(--gear-size) minmax(0, 1fr) var(--gear-size);
+		gap: 3px 6px;
 	}
-
-	.equipment-stage .col1 { grid-column: 1 / span 2; justify-self: start; }
-	.equipment-stage .col3 { grid-column: 4 / span 2; justify-self: start; }
-	.equipment-stage tr:nth-child(even) .col1 { justify-self: end; }
-	.equipment-stage tr:nth-child(even) .col3 { justify-self: end; }
-	.equipment-stage tr:nth-child(-n+2) :is(.col1,.col3) { grid-row: 1; }
-	.equipment-stage tr:nth-child(n+3):nth-child(-n+4) :is(.col1,.col3) { grid-row: 2; }
-	.equipment-stage tr:nth-child(5) :is(.col1,.col3) { grid-row: 3; }
-	.equipment-stage td[rowspan] { grid-area: 1 / 3 / -1 / 4; }
 
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage :is(.col1, .col3) { width: var(--gear-size); }
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage td .item { grid-template-columns: 1fr; }
@@ -487,7 +477,7 @@
 		padding-block-end: max(7px, env(safe-area-inset-bottom, 0px));
 	}
 
-	.equipment-stage { --gear-size: clamp(30px, 9dvh, 44px); }
+	.equipment-stage { --gear-size: clamp(32px, 11dvh, 48px); }
 
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .status-header {
 		justify-items: start;
