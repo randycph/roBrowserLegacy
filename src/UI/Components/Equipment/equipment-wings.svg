@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 105" fill="#dee8f9" stroke="#b9cbe9" stroke-width="1.4" stroke-linejoin="round">
+  <path id="wing" d="M74 99C58 96 43 86 36 71 17 62 9 53 8 42c5 5 12 7 19 7C12 40 5 25 6 7c11 16 25 25 38 31 13 7 19 19 20 32 0 10 4 20 10 29Z"/>
+  <use href="#wing" transform="translate(160) scale(-1 1)"/>
+</svg>

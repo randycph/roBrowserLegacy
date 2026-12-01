@@ -13,6 +13,8 @@
  * @author Vincent Thibault
  */
 
+import slotCss from './EquipmentSlots.css?raw&v=panel-cleanup';
+import { centerPanel, keepPanelInViewport, RPG_WINDOW_LAYER } from '../RpgPanel.js?v=item-foreground';
 import DB from 'DB/DBManager.js';
 import StatusConst from 'DB/Status/StatusState.js';
 import EquipLocation from 'DB/Items/EquipmentLocation.js';
@@ -38,8 +40,6 @@ import GraphicsSettings from 'Preferences/Graphics.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 import Entity from 'Renderer/Entity/Entity.js';
 import { setupEquipmentPanel } from './EquipmentPanel.js?v=popup-headings';
-import { centerPanel, keepPanelInViewport, RPG_WINDOW_LAYER } from '../RpgPanel.js?v=item-foreground';
-import slotCss from './EquipmentSlots.css?raw&v=panel-cleanup';
 
 function escapeHTML(str) {
 	const div = document.createElement('div');
@@ -123,6 +123,8 @@ export function createEquipment({
 	let _currentTitleId = 0;
 	let _btnLevelUp;
 	let equipmentPanel;
+	let pendingEquipment;
+	let equipmentReplyTimer;
 
 	const tabLinks = {};
 	const contentDivs = {};
@@ -139,7 +141,7 @@ export function createEquipment({
 			keepPanelInViewport(this._host);
 			root.querySelector('.panel').addEventListener('wheel', event => event.stopPropagation());
 		}
-		const canvases = root.querySelectorAll('canvas');
+		const canvases = root.querySelectorAll(modernPanel ? '.equipment-stage canvas' : 'canvas');
 		if (canvases[0]) _ctx.push(canvases[0].getContext('2d'));
 		if (canvases[1]) _ctx.push(canvases[1].getContext('2d'));
 
@@ -219,11 +221,8 @@ export function createEquipment({
 
 		const closeBtn = root.querySelector('.titlebar .close');
 		if (closeBtn) {
-			closeBtn.addEventListener('click', () => {
-				Component._host.style.display = 'none';
-				Renderer.stop(renderCharacter);
-				hideStatus();
-			});
+			closeBtn.addEventListener('mousedown', event => event.stopImmediatePropagation());
+			closeBtn.addEventListener('click', () => Component.toggle());
 		}
 
 		const removeOptBtn = root.querySelector('.removeOption');
@@ -231,10 +230,10 @@ export function createEquipment({
 		const viewStatusBtn = root.querySelector('.view_status');
 		if (viewStatusBtn) viewStatusBtn.addEventListener('mousedown', toggleStatus);
 		const showEquipBtn = root.querySelector('.show_equip');
-		if (showEquipBtn) showEquipBtn.addEventListener('mousedown', toggleEquip);
+		if (showEquipBtn) showEquipBtn.addEventListener(modernPanel ? 'click' : 'mousedown', toggleEquip);
 		if (costumeConfig) {
 			const showCostumeBtn = root.querySelector('.show_costume');
-			if (showCostumeBtn) showCostumeBtn.addEventListener('mousedown', toggleCostume);
+			if (showCostumeBtn) showCostumeBtn.addEventListener(modernPanel ? 'click' : 'mousedown', toggleCostume);
 		}
 		const cartBtn = root.querySelector('.cartitems');
 		if (cartBtn) cartBtn.addEventListener('click', onCartItems);
@@ -473,6 +472,9 @@ export function createEquipment({
 		}
 
 		Renderer.stop(renderCharacter);
+		clearTimeout(equipmentReplyTimer);
+		pendingEquipment = null;
+		equipmentPanel?.closeItemInfo();
 
 		_list = {};
 		const root = Component.getRoot();
@@ -508,8 +510,35 @@ export function createEquipment({
 		} else {
 			this._host.style.display = 'none';
 			Renderer.stop(renderCharacter);
+			equipmentPanel?.closeItemInfo();
 			hideStatus();
 		}
+	};
+
+	Component.hasPendingEquipmentChange = () => Boolean(pendingEquipment);
+
+	Component.requestEquipmentChange = function requestEquipmentChange(index, equipped) {
+		if (!Session.Playing || pendingEquipment) return false;
+
+		const item = equipped ? _list[index] : Inventory.getItemByIndex(index);
+		const location = item?.location || item?.WearLocation || item?.WearState;
+		if (!item || (!equipped && (!item.IsIdentified || item.IsDamaged || !location))) return false;
+
+		pendingEquipment = { index, equipped };
+		equipmentReplyTimer = setTimeout(() => {
+			pendingEquipment = null;
+			equipmentPanel?.updateRequest(index, equipped, false, 'No reply from the server. Check your equipment before retrying.');
+		}, 10000);
+		if (equipped) Component.onUnEquip(index);
+		else Component.onEquipItem(index, location);
+		return true;
+	};
+
+	Component.onEquipmentRequestResult = function onEquipmentRequestResult(index, equipped, accepted) {
+		if (pendingEquipment?.index !== index || pendingEquipment.equipped !== equipped) return;
+		clearTimeout(equipmentReplyTimer);
+		pendingEquipment = null;
+		equipmentPanel?.updateRequest(index, equipped, accepted, accepted ? '' : 'The server declined this equipment change.');
 	};
 
 	function centerEquipment() {
@@ -585,12 +614,20 @@ export function createEquipment({
 				escapeHTML(
 					add3Dots(
 						DB.getItemName(item, { showItemGrade: false, showItemSlots: false, showItemOptions: false }),
-						25
+						modernPanel ? Infinity : 25
 					)
 				) +
 				'</span>' +
 				'</div>';
 		});
+
+		if (modernPanel) {
+			root.querySelectorAll(`.item[data-index="${item.index}"]`).forEach(element => {
+				const itemName = element.querySelector('.itemName').textContent;
+				element.title = itemName;
+				element.querySelector('button').setAttribute('aria-label', itemName);
+			});
+		}
 
 		Client.loadFile(DB.INTERFACE_PATH + 'item/' + it.identifiedResourceName + '.bmp', data => {
 			const btns = root.querySelectorAll(`.item[data-index="${item.index}"] button`);
@@ -622,7 +659,7 @@ export function createEquipment({
 		const selector = getSelectorFromLocation(location);
 		const root = Component.getRoot();
 		const item = _list[index];
-		if (entityRender) {
+		if (entityRender && item) {
 			item.equipped = 0;
 		}
 
@@ -713,10 +750,11 @@ export function createEquipment({
 		if (SwitchEquip.ui) {
 			const switchHost = SwitchEquip._host || SwitchEquip.ui;
 			if (switchHost.style) {
-				switchHost.style.position = 'absolute';
+				switchHost.style.position = modernPanel ? 'fixed' : 'absolute';
 				switchHost.style.top = '0';
 				switchHost.style.left = '0';
 				switchHost.style.zIndex = '100';
+				if (modernPanel) centerPanel(switchHost);
 			}
 		}
 	}
@@ -840,6 +878,17 @@ export function createEquipment({
 				equip_character.robe = Component.checkEquipLoc(EquipLocation.COSTUME_ROBE);
 			}
 
+			if (modernPanel) {
+				equip_character.weapon = Session.Entity.weapon;
+				equip_character.shield = Session.Entity.shield;
+				if (currentTabId !== 'costume') {
+					equip_character.accessory = Session.Entity.accessory;
+					equip_character.accessory2 = Session.Entity.accessory2;
+					equip_character.accessory3 = Session.Entity.accessory3;
+					equip_character.robe = Session.Entity.robe;
+				}
+			}
+
 			_savedColor.set(equip_character.effectColor);
 			equip_character.effectColor.set(_cleanColor);
 
@@ -884,6 +933,11 @@ export function createEquipment({
 		};
 	})();
 
+	function canDropInSlot(event, item) {
+		const selector = getSelectorFromLocation(item.location || item.WearLocation || item.WearState);
+		return selector && event.composedPath().some(node => node.matches?.(selector));
+	}
+
 	function onDragOver(event) {
 		if (window._OBJ_DRAG_) {
 			const data = window._OBJ_DRAG_;
@@ -896,9 +950,10 @@ export function createEquipment({
 					item.IsIdentified &&
 					!item.IsDamaged
 				) {
-					const selector = getSelectorFromLocation('location' in item ? item.location : item.WearLocation);
+					if (!modernPanel || canDropInSlot(event, item)) event.preventDefault();
+					const selector = getSelectorFromLocation(item.location || item.WearLocation);
 					const root = Component.getRoot();
-					const cells = root.querySelectorAll(selector);
+					const cells = selector ? root.querySelectorAll(selector) : [];
 					Client.loadFile(DB.INTERFACE_PATH + 'basic_interface/item_invert.bmp', _data => {
 						cells.forEach(c => {
 							c.style.backgroundImage = `url(${_data})`;
@@ -944,7 +999,11 @@ export function createEquipment({
 				root.querySelectorAll('td').forEach(td => {
 					td.style.backgroundImage = 'none';
 				});
-				Component.onEquipItem(item.index, 'location' in item ? item.location : item.WearState);
+				if (modernPanel) {
+					if (canDropInSlot(event, item)) Component.requestEquipmentChange(item.index, false);
+				} else {
+					Component.onEquipItem(item.index, 'location' in item ? item.location : item.WearState);
+				}
 			}
 		}
 
@@ -955,6 +1014,11 @@ export function createEquipment({
 		const index = parseInt(this.getAttribute('data-index'), 10);
 		const item = _list[index];
 
+		if (modernPanel) {
+			equipmentPanel.select(index, true);
+			event.stopImmediatePropagation();
+			return false;
+		}
 		if (item) {
 			if (ItemInfo.uid === item.ITID) {
 				ItemInfo.remove();
@@ -972,7 +1036,8 @@ export function createEquipment({
 
 	function onEquipmentUnEquip() {
 		const index = parseInt(this.getAttribute('data-index'), 10);
-		Component.onUnEquip(index);
+		if (modernPanel) Component.requestEquipmentChange(index, true);
+		else Component.onUnEquip(index);
 		const root = Component.getRoot();
 		const overlay = root.querySelector('.overlay');
 		if (overlay) overlay.style.display = 'none';

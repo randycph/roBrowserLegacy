@@ -239,3 +239,43 @@
 	background-repeat: no-repeat;
 	background-color: transparent;
 }
+
+.equipment-item-action:not([hidden]) {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	margin-block-start: 3px;
+	padding: 5px;
+	border: 1px solid #b9cbe9;
+	border-radius: 6px;
+	background: #f4f7fe;
+	color: #132b53;
+}
+
+.equipment-item-action button {
+	min-height: 36px;
+	margin-inline-start: auto;
+	padding-inline: 12px;
+	border: 1px solid #385d94;
+	border-radius: 6px;
+	background: #4973af;
+	color: white;
+	font: inherit;
+}
+
+.equipment-item-action button:disabled {
+	border-color: #b9cbe9;
+	background: #dbe4f2;
+	color: #536986;
+}
+
+:host(.equipment-item-info) {
+	position: fixed !important;
+	inset: 50% auto auto 50% !important;
+	translate: -50% -50%;
+	max-height: calc(100dvh - 16px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}

@@ -1,13 +1,13 @@
 /**
  * Shared Character Status window for every protocol version.
  */
-import BasicInfo from 'UI/Components/BasicInfo/BasicInfo.js';
 import GUIComponent from 'UI/GUIComponent.js';
-import MonsterTable from 'DB/Monsters/MonsterTable.js';
 import Preferences from 'Core/Preferences.js';
 import Session from 'Engine/SessionStorage.js';
 import UIManager from 'UI/UIManager.js';
 import { keepPanelInViewport } from '../RpgPanel.js';
+import { renderCharacterHeader, renderCharacterProfile, updateCharacterProfile } from '../CharacterProfile.js';
+import profileCss from '../CharacterProfile.css?raw';
 import htmlText from './CharacterStatus.html?raw&v=character-status-layout-20261130';
 import cssText from './CharacterStatus.css?raw&v=character-status-layout-20261130';
 
@@ -104,7 +104,7 @@ function renderStatRow(stat) {
 }
 
 export function createWinStats({ name, hasTraits }) {
-	const component = new GUIComponent(name, cssText);
+	const component = new GUIComponent(name, profileCss + cssText);
 	const preferences = Preferences.get('WinStats', { show: false }, 1.0);
 	const attributes = new Map(baseStats.map((stat, index) => [stat, { pool: 'base', id: 13 + index }]));
 	const rows = new Map();
@@ -127,7 +127,9 @@ export function createWinStats({ name, hasTraits }) {
 		});
 	}
 
-	component.render = () => htmlText;
+	component.render = () => htmlText
+		.replace('<!-- Character header -->', renderCharacterHeader('character-status-title', 'Character Status'))
+		.replace('<!-- Character profile -->', renderCharacterProfile());
 
 	function setText(selector, text) {
 		root.querySelector(selector).textContent = text;
@@ -336,39 +338,11 @@ export function createWinStats({ name, hasTraits }) {
 		};
 	};
 
-	function renderExperience(type, label, level, current, required) {
-		const row = root.querySelector(`[data-exp="${type}"]`);
-		row.querySelector('[data-level]').textContent = `${label} Lv. ${level ?? '—'}`;
-		const track = row.querySelector('.exp-track');
-		const valid = Number.isFinite(current) && current >= 0 && required > 1;
-		const percent = valid ? Math.max(0, Math.min(100, current * 100 / required)) : 0;
-		if (valid) {
-			track.setAttribute('aria-valuenow', percent.toFixed(1));
-		} else {
-			track.removeAttribute('aria-valuenow');
-		}
-		track.querySelector('.exp-fill').style.width = `${percent}%`;
-		track.querySelector('.exp-value').textContent = valid ? `${percent.toFixed(1)}%` : '—';
-	}
-
 	function refreshProfile() {
+		updateCharacterProfile(root);
 		const entity = Session.Entity;
-		setText('.character-name', entity?.display?.name || '');
-		setText('.character-job', MonsterTable[entity?.job] || '');
 		setText('[data-vital="hp"]', entity?.life?.hp ?? '—');
 		setText('[data-vital="sp"]', entity?.life?.sp ?? '—');
-		renderExperience('base', 'Base', entity?.clevel, BasicInfo.base_exp, BasicInfo.base_exp_next);
-		renderExperience('job', 'Job', entity?.joblevel, BasicInfo.job_exp, BasicInfo.job_exp_next);
-
-		// Use the HUD's portrait of the equipped character to share its sprite rendering.
-		const portrait = document.querySelector('.mobile-profile-avatar canvas');
-		const canvas = root.querySelector('.portrait');
-		const context = canvas.getContext('2d');
-		context?.clearRect(0, 0, canvas.width, canvas.height);
-		if (context && portrait) {
-			context.imageSmoothingEnabled = false;
-			context.drawImage(portrait, 0, 0, canvas.width, canvas.height);
-		}
 	}
 
 	function clearDraft(message = defaultMessage) {

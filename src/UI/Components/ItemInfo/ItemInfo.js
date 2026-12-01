@@ -123,6 +123,7 @@ ItemInfo.onAppend = function onAppend() {
  */
 ItemInfo.onRemove = function onRemove() {
 	this.uid = -1;
+	this.setEquipmentAction(null);
 
 	// Cleanup moveInfo tooltip & cursor
 	ItemInfo.hideMoveInfoTooltip();
@@ -141,6 +142,14 @@ ItemInfo.onRemove = function onRemove() {
  */
 ItemInfo.init = function init() {
 	const root = ItemInfo.getRoot();
+
+	const equipmentButton = root.querySelector('.equipment-item-action button');
+	equipmentButton.addEventListener('click', () => {
+		if (equipmentAction?.request()) {
+			equipmentAction.disabled = true;
+			this.setEquipmentAction(equipmentAction, 'Waiting for the server…');
+		}
+	});
 
 	this._host.style.top = '200px';
 	this._host.style.left = '480px';
@@ -180,7 +189,23 @@ ItemInfo.init = function init() {
  *
  * @param {object} item
  */
+let equipmentAction;
+
+ItemInfo.getEquipmentAction = () => equipmentAction;
+
+ItemInfo.setEquipmentAction = function setEquipmentAction(action, message = '') {
+	equipmentAction = action;
+	this._host.classList.toggle('equipment-item-info', Boolean(action));
+	const footer = this.getRoot().querySelector('.equipment-item-action');
+	footer.hidden = !action;
+	footer.querySelector('[role="status"]').textContent = message;
+	const button = footer.querySelector('button');
+	button.textContent = action?.label || '';
+	button.disabled = Boolean(action?.disabled);
+};
+
 ItemInfo.setItem = function setItem(item) {
+	this.setEquipmentAction(null);
 	const it = DB.getItemInfo(item.ITID);
 	const root = ItemInfo.getRoot();
 	const cardList = root.querySelector('.cardlist .border');

@@ -1,0 +1,125 @@
+:host {
+	--character-sheet-surface: #f4f7fe;
+	--character-sheet-panel: #e9effa;
+	--character-sheet-border: #b9cbe9;
+	--character-sheet-accent: #4973af;
+	--character-sheet-text: #132b53;
+	--character-sheet-font: 400 clamp(13px, 1.1vw, 17px)/1.2 Arial, Helvetica, sans-serif;
+}
+
+.status-header {
+	position: relative;
+	display: grid;
+	place-items: center;
+	min-height: calc(var(--close-size) + 6px);
+	padding-inline: calc(var(--close-size) + 8px);
+	border-bottom: 1px solid var(--border);
+	background: #adc2e2;
+	touch-action: none;
+}
+
+.status-header h2 {
+	margin: 0;
+	color: #163359;
+	font-size: var(--title-size);
+	text-align: center;
+}
+
+.status-header .close {
+	position: absolute;
+	inset-inline-end: 7px;
+	display: grid;
+	place-items: center;
+	width: var(--close-size);
+	height: var(--close-size);
+	padding: 0;
+	border: 1px solid #a8bee2;
+	border-radius: 50%;
+	background: #edf4ff;
+	color: #284972;
+	font: 700 calc(var(--close-size) * .76)/1 Arial, sans-serif;
+}
+
+.profile {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.45fr);
+	align-items: center;
+	gap: clamp(8px, 2vw, 20px);
+	min-width: 0;
+	padding: 0 clamp(0px, 1.4vw, 18px) clamp(8px, 1.8dvh, 16px);
+	border-bottom: 1px solid var(--border);
+}
+
+.portrait {
+	box-sizing: border-box;
+	width: clamp(52px, 11dvh, 96px);
+	height: auto;
+	aspect-ratio: 1;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: #c3d4ed;
+	image-rendering: pixelated;
+}
+
+.identity {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.character-name {
+	font-size: 1.45em;
+}
+
+.character-job {
+	color: #3d5476;
+}
+
+.experience {
+	display: grid;
+	gap: 7px;
+	padding-inline-start: clamp(7px, 2vw, 24px);
+	border-inline-start: 1px solid var(--border);
+}
+
+.experience-row {
+	display: grid;
+	grid-template-columns: 10ch minmax(0, 1fr);
+	align-items: center;
+	gap: 5px;
+	font-size: .87em;
+}
+
+.experience-row > strong {
+	white-space: nowrap;
+}
+
+.exp-track {
+	position: relative;
+	height: 1.15em;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #b7c8e5;
+}
+
+.exp-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: #e96899;
+}
+
+[data-exp="job"] .exp-fill {
+	background: #32a8e2;
+}
+
+.exp-value {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: #fff;
+	font-size: .83em;
+	text-shadow: 0 1px 2px #1c365d, 0 0 3px #1c365d;
+}

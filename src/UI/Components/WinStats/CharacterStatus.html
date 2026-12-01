@@ -1,9 +1,6 @@
 <div class="status-backdrop" aria-hidden="true"></div>
 <div class="character-status" role="dialog" aria-labelledby="character-status-title">
-	<header class="status-header">
-		<h2 id="character-status-title">Character Status</h2>
-		<button class="close" type="button" aria-label="Close Character Status">×</button>
-	</header>
+	<!-- Character header -->
 	<div class="status-scroll">
 		<nav class="status-tabs" aria-label="Character views" hidden>
 			<button type="button" data-view="stats" aria-label="Stats" aria-pressed="true">
@@ -40,29 +37,7 @@
 				<span class="status-tooltip" aria-hidden="true">Title</span>
 			</button>
 		</nav>
-		<div class="profile">
-			<canvas class="portrait" width="96" height="96" aria-label="Character portrait"></canvas>
-			<div class="identity">
-				<strong class="character-name"></strong>
-				<span class="character-job"></span>
-			</div>
-			<div class="experience" aria-label="Character experience">
-				<div class="experience-row" data-exp="base">
-					<strong data-level></strong>
-					<div class="exp-track" role="progressbar" aria-label="Base experience" aria-valuemin="0" aria-valuemax="100">
-						<div class="exp-fill"></div>
-						<span class="exp-value"></span>
-					</div>
-				</div>
-				<div class="experience-row" data-exp="job">
-					<strong data-level></strong>
-					<div class="exp-track" role="progressbar" aria-label="Job experience" aria-valuemin="0" aria-valuemax="100">
-						<div class="exp-fill"></div>
-						<span class="exp-value"></span>
-					</div>
-				</div>
-			</div>
-		</div>
+		<!-- Character profile -->
 		<section class="status-overview" aria-label="Battle stats">
 			<canvas class="stat-radar" width="300" height="250" aria-label="Base attributes chart"></canvas>
 			<dl class="battle-rows" data-battle="base"></dl>

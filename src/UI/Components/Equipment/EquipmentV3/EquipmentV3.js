@@ -11,13 +11,13 @@
 import { createEquipment } from '../EquipmentCommon.js?v=popup-headings';
 import htmlText from './EquipmentV3.html?raw&v=popup-headings';
 import cssText from './EquipmentV3.css?raw';
-import shellCss from '../../RpgPanel.css?raw&v=popup-headings';
+import profileCss from '../../CharacterProfile.css?raw';
 import panelCss from '../EquipmentPanel.css?raw&v=popup-headings';
 
 export default createEquipment({
 	name: 'EquipmentV3',
 	htmlText,
-	cssText: cssText + shellCss + panelCss,
+	cssText: cssText + profileCss + panelCss,
 	modernPanel: true,
 	enchantGrade: true,
 	switchEquip: true,

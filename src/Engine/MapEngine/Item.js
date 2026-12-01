@@ -116,6 +116,7 @@ function onIventoryRemoveItem(pkt) {
  * @param {object} pkt - PACKET.ZC.REQ_TAKEOFF_EQUIP_ACK
  */
 function onEquipementTakeOff(pkt) {
+	Equipment.onEquipmentRequestResult(pkt.index, true, Boolean(pkt.result));
 	if (pkt.result) {
 		const item = Equipment.unEquip(pkt.index, pkt.wearLocation);
 
@@ -198,8 +199,10 @@ function onEquipementTakeOff(pkt) {
  * @param {object} pkt - PACKET.ZC.REQ_WEAR_EQUIP_ACK
  */
 function onItemEquip(pkt) {
+	Equipment.onEquipmentRequestResult(pkt.index, false, pkt.result == 1);
 	if (pkt.result == 1) {
 		const item = Inventory.removeItem(pkt.index, 1);
+		if (!item) return;
 		// The equip window draws headgear and garments from wItemSpriteNumber,
 		// which only the inventory lists sent at login carry. An item received
 		// later (pickup, NPC, trade) has none, so it drew nothing until relog.
