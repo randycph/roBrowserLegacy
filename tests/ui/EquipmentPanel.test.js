@@ -3,7 +3,6 @@ import EquipLocation from 'DB/Items/EquipmentLocation.js';
 import ItemType from 'DB/Items/ItemType.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 import ItemInfo from 'UI/Components/ItemInfo/ItemInfo.js';
-import WinStats from 'UI/Components/WinStats/WinStats.js';
 import html from 'UI/Components/Equipment/EquipmentV4/EquipmentV4.html?raw';
 import { getEquipmentCategory, setupEquipmentPanel } from 'UI/Components/Equipment/EquipmentPanel.js';
 
@@ -11,7 +10,6 @@ vi.mock('Core/Client.js', () => ({ default: { loadFile: vi.fn() } }));
 vi.mock('DB/DBManager.js', () => ({
 	default: { getItemName: item => item.name, getItemInfo: () => ({}), INTERFACE_PATH: '' }
 }));
-vi.mock('Network/PacketVerManager.js', () => ({ default: { value: 20220406 } }));
 vi.mock('UI/Components/Inventory/Inventory.js', () => ({
 	default: { list: [], getItemByIndex: vi.fn(index => Inventory.list.find(item => item.index === index)) }
 }));
@@ -21,7 +19,6 @@ vi.mock('UI/Components/ItemInfo/ItemInfo.js', () => ({
 		setEquipmentAction: vi.fn(), getEquipmentAction: vi.fn()
 	}
 }));
-vi.mock('UI/Components/WinStats/WinStats.js', () => ({ default: { getEquipmentStats: vi.fn() } }));
 vi.mock('UI/Components/BasicInfo/BasicInfo.js', () => ({ default: { base_exp: 495, base_exp_next: 1000 } }));
 vi.mock('DB/Monsters/MonsterTable.js', () => ({ default: { 1: 'Baby Ranger' } }));
 vi.mock('Engine/SessionStorage.js', () => ({ default: { Entity: { job: 1, display: { name: 'Ryok' }, clevel: 114 } } }));
@@ -37,12 +34,13 @@ describe('Equipment panel', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn() }));
-		root = document.createElement('div').attachShadow({ mode: 'open' });
+		const host = document.createElement('div');
+		document.body.append(host);
+		root = host.attachShadow({ mode: 'open' });
 		root.innerHTML = html;
 		component = {
 			name: 'EquipmentV4', getRoot: () => root, getEquippedItem: vi.fn(), hasPendingEquipmentChange: vi.fn(),
-			requestEquipmentChange: vi.fn()
+			requestEquipmentChange: vi.fn(), onConfigUpdate: vi.fn()
 		};
 		Inventory.list = [
 			makeItem(1, ItemType.WEAPON), makeItem(2, ItemType.WEAPON), makeItem(3, ItemType.ARMOR, EquipLocation.GARMENT),
@@ -51,7 +49,8 @@ describe('Equipment panel', () => {
 		panel = setupEquipmentPanel(component);
 	});
 
-	afterEach(() => vi.unstubAllGlobals());
+
+	afterEach(() => root.host.remove());
 
 	it('categorizes existing game item types and normal and costume equipment masks', () => {
 		expect(getEquipmentCategory(makeItem(1, ItemType.WEAPON))).toBe('weapon');
@@ -62,15 +61,25 @@ describe('Equipment panel', () => {
 		expect(getEquipmentCategory(makeItem(1, ItemType.HEALING))).toBeNull();
 	});
 
-	it('shows the shared profile, eight combat totals, and a five-column inventory worth of cells', () => {
-		WinStats.getEquipmentStats.mockReturnValue({ battle: [['ATK', '202 + 29']] });
+	it('shows the inventory inline without profile, Equip Info, or preset controls', () => {
 		panel.update();
-		expect(root.querySelector('.character-name').textContent).toBe('Ryok');
-		expect(root.querySelector('[data-exp="base"] .exp-value').textContent).toBe('49.5%');
-		expect(root.querySelectorAll('.equipment-stat-row')).toHaveLength(8);
-		expect(root.querySelector('[data-stat="ATK"]').textContent).toBe('202 + 29');
+		expect(root.querySelector('.equipment-bag').tagName).toBe('SECTION');
 		expect(root.querySelectorAll('.equipment-inventory-grid > *')).toHaveLength(25);
+		expect(root.querySelector('.profile, .equipment-summary, .equipment-preset')).toBeNull();
 		expect(root.getElementById('tabs').hidden).toBe(true);
+	});
+
+	it('sends changes to Show Equip and reflects the server value without sending another change', () => {
+		const checkbox = root.querySelector('.equipment-visibility');
+		panel.setEquipVisibility(true);
+		expect(checkbox.checked).toBe(true);
+		expect(component.onConfigUpdate).not.toHaveBeenCalled();
+		checkbox.click();
+		expect(component.onConfigUpdate).toHaveBeenLastCalledWith(0, 0);
+		panel.setEquipVisibility(false);
+		expect(checkbox.checked).toBe(false);
+		checkbox.click();
+		expect(component.onConfigUpdate).toHaveBeenLastCalledWith(0, 1);
 	});
 
 	it('filters without changing inventory order or displaying stale entries for empty categories', () => {

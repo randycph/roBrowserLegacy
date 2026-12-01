@@ -79,14 +79,6 @@
 	touch-action: pan-y;
 }
 
-.equipment-window .profile {
-	padding-inline: clamp(10px, 4vw, 56px);
-}
-
-.equipment-window .experience-row {
-	grid-template-columns: 11ch minmax(0, 1fr);
-}
-
 #equipment-heading {
 	display: inline-flex;
 	align-items: center;
@@ -101,7 +93,7 @@
 	background: url('/src/UI/Components/Equipment/equipment-wings.svg') center / contain no-repeat;
 }
 
-.equipment-window :is(.equipment-stage, .equipment-bag-body, .equipment-summary) {
+.equipment-window :is(.equipment-stage, .equipment-bag-body) {
 	box-sizing: border-box;
 	min-width: 0;
 	border: 1px solid var(--border);
@@ -130,7 +122,7 @@
 	flex: none;
 }
 
-.equipment-stage h3 svg, .equipment-summary svg {
+.equipment-stage h3 svg {
 	color: var(--accent);
 }
 
@@ -284,17 +276,26 @@
 .equipment-stage-actions {
 	display: flex;
 	justify-content: space-between;
-	align-items: start;
+	align-items: center;
 	flex-wrap: wrap;
 	gap: 5px;
-	font-size: .82em;
+	font-size: .9em;
 }
 
 .equipment-stage-actions label {
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	color: #536986;
+	gap: 6px;
+	min-height: 28px;
+	color: var(--character-sheet-text);
+	cursor: pointer;
+}
+
+.equipment-visibility {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: var(--accent);
 }
 
 .equipment-options {
@@ -313,11 +314,9 @@
 	background: var(--surface);
 }
 
-.equipment-options-body button:not(.show_equip) { min-height: 28px; }
-.equipment-options-body .show_equip { width: 14px; height: 14px; margin-inline-end: 4px; }
+.equipment-options-body button:not(.show_costume) { min-height: 28px; }
 
 .equipment-bag { min-width: 0; }
-.equipment-bag > summary { display: none; }
 
 .equipment-bag-body {
 	padding: 7px;
@@ -395,65 +394,6 @@
 	text-shadow: 0 1px white;
 }
 
-.equipment-summary {
-	grid-column: 1 / -1;
-	width: min(100%, 682px);
-	justify-self: center;
-	padding: 5px 8px 8px;
-}
-
-.equipment-summary summary {
-	display: flex;
-	align-items: center;
-	gap: 5px;
-	margin-block-end: 5px;
-	font-weight: 700;
-}
-
-.equipment-summary dl {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 4px 6px;
-	margin: 0;
-}
-
-.equipment-stat-row {
-	display: flex;
-	justify-content: space-between;
-	flex-wrap: wrap;
-	gap: 2px 4px;
-	padding: 3px 7px;
-	border-radius: 7px;
-	background: var(--panel);
-	font-size: .88em;
-	font-variant-numeric: tabular-nums;
-}
-.equipment-stat-row dd { margin: 0; color: #234d8e; font-weight: 700; }
-
-.equipment-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 6px;
-}
-
-.equipment-actions button {
-	display: inline-flex;
-	justify-content: center;
-	align-items: center;
-	gap: 5px;
-	min-height: 34px;
-	padding: 3px 8px;
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	background: #edf3fd;
-	color: #244474;
-	font: inherit;
-	white-space: nowrap;
-}
-.equipment-actions .equipment-preset { background: var(--accent); border-color: #385d94; color: white; }
-.equipment-actions button:disabled { background: #dbe4f2; border-color: var(--border); color: #536986; }
-.equipment-actions .equipment-info-toggle { display: none; }
-
 .equipment-window button:enabled { cursor: pointer; touch-action: manipulation; }
 .equipment-window button:enabled:hover { filter: brightness(.94); }
 .equipment-window button:focus-visible, .equipment-window summary:focus-visible { outline: 2px solid #183f9a; outline-offset: 1px; }
@@ -482,11 +422,6 @@
 	.equipment-stage #general .shoes { grid-area: 4 / 3; }
 	.equipment-stage #general .accessory2 { grid-area: 5 / 3; }
 
-	.equipment-bag {
-		display: grid;
-		gap: 7px;
-	}
-
 }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 540px) {
@@ -498,10 +433,6 @@
 	}
 
 	#equipment-heading::before, #equipment-heading::after, .equipment-logo { display: none; }
-	.equipment-window .profile { gap: 7px; padding-inline: 0; }
-	.equipment-window .portrait { width: clamp(38px, 10.7dvh, 58px); border-radius: 7px; }
-	.equipment-window .experience { padding-inline-start: 5px; }
-
 	.equipment-stage { --gear-size: clamp(36px, 11.3dvh, 48px); gap: 5px; padding: 6px; }
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage table {
 		grid-template-columns: repeat(2, var(--gear-size)) minmax(0, 1fr) repeat(2, var(--gear-size));
@@ -522,35 +453,23 @@
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage td .item { grid-template-columns: 1fr; }
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage td .item button { border-inline-end: 0; }
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage td .itemName, .equipment-stage td .item::after { display: none; }
-	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-window .equipment-stage td[data-slot-label]:empty::before { font-size: .68em; }
+	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage td[data-slot-label]:empty::before {
+		content: '';
+		width: 12px;
+		height: 12px;
+		border: 1px dashed var(--border);
+		border-radius: 4px;
+	}
 	.equipment-stage h3 { position: absolute; clip-path: inset(50%); }
-
-	.equipment-bag > summary {
-		display: list-item;
-		padding: 7px 9px;
-		border-radius: 7px;
-		background: var(--panel);
-	}
-	.equipment-bag-body { margin-top: 4px; }
+	.equipment-bag-body { padding: 5px; gap: 5px; }
 	.equipment-filters button { min-height: 34px; }
-	.equipment-inventory-grid { max-height: none; }
-	.equipment-summary { width: 100%; }
-	.equipment-summary:not([open]) { display: none; }
-	.equipment-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-	.equipment-actions {
-		flex: none;
-		padding: 5px 8px max(5px, env(safe-area-inset-bottom, 0px));
-		border-top: 1px solid var(--border);
-	}
-	.equipment-actions button { flex: 1; min-height: clamp(34px, 10.7dvh, 44px); }
-	.equipment-actions .equipment-info-toggle { display: inline-flex; }
+	.equipment-inventory-grid { max-height: min(60dvh, 257px); }
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
 	:host(:not([data-character-equipment])) {
 		inset: 0 0 0 auto !important;
-		width: min(100vw, clamp(315px, 53vw, 520px));
+		width: min(100vw, clamp(370px, 70vw, 650px));
 	}
 
 	:is(#EquipmentV3, #EquipmentV4).equipment-window {
@@ -561,6 +480,14 @@
 		padding-inline-end: env(safe-area-inset-right, 0px);
 		border-radius: 11px 0 0 11px;
 	}
+
+	:is(#EquipmentV3, #EquipmentV4).equipment-window .panel {
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		gap: 6px;
+		padding-block-end: max(7px, env(safe-area-inset-bottom, 0px));
+	}
+
+	.equipment-stage { --gear-size: clamp(30px, 9dvh, 44px); }
 
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .status-header {
 		justify-items: start;

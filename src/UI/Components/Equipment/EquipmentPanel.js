@@ -2,23 +2,18 @@ import Client from 'Core/Client.js';
 import DB from 'DB/DBManager.js';
 import EquipLocation from 'DB/Items/EquipmentLocation.js';
 import ItemType from 'DB/Items/ItemType.js';
-import PACKETVER from 'Network/PacketVerManager.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 import ItemInfo from 'UI/Components/ItemInfo/ItemInfo.js';
-import WinStats from 'UI/Components/WinStats/WinStats.js';
-import { renderCharacterHeader, renderCharacterProfile, updateCharacterProfile } from '../CharacterProfile.js';
+import { renderCharacterHeader } from '../CharacterProfile.js';
 import { RPG_WINDOW_LAYER } from '../RpgPanel.js';
 
-const battle = ['ATK', 'MATK', 'DEF', 'MDEF', 'HIT', 'FLEE', 'CRIT', 'ASPD'];
 const icons = {
 	weapon: 'M4 20l5-5m-2-2 4 4m-1-2 9-9 1-3-3 1-9 9',
 	armor: 'M8 4 3 7l3 5 2-1v9h8v-9l2 1 3-5-5-3c-2 3-6 3-8 0Z',
 	garment: 'M9 4h6l4 16H5L9 4Zm2 0-1 13m4-13 1 13',
 	accessory: 'M19 14a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM9 6l3-3 3 3',
 	other: 'M4 20 18 6m0 0 2 1V4h-3l1 2ZM4 16l4 4',
-	save: 'M4 3h13l3 3v15H4V3Zm4 0v6h8V3M8 21v-8h8v8',
-	link: 'M10 8 8 6a3 3 0 0 0-4 4l3 3a3 3 0 0 0 4 0m2 3 2 2a3 3 0 0 0 4-4l-3-3a3 3 0 0 0-4 0m-2-2 4 4',
-	diamond: 'm12 3 9 9-9 9-9-9 9-9Zm0 5 4 4-4 4-4-4 4-4Z'
+	link: 'M10 8 8 6a3 3 0 0 0-4 4l3 3a3 3 0 0 0 4 0m2 3 2 2a3 3 0 0 0 4-4l-3-3a3 3 0 0 0-4 0m-2-2 4 4'
 };
 const categories = [
 	['all', 'All equipment'],
@@ -135,63 +130,33 @@ export function setupEquipmentPanel(component) {
 		button.addEventListener('click', () => { tab.click(); options.open = false; });
 		optionsBody.append(button);
 	}
-	const visibility = legacyFooter.querySelector('.show_equip');
-	visibility.nextElementSibling.removeAttribute('data-text');
-	visibility.nextElementSibling.textContent = 'Allow others to view equipment';
-	visibility.setAttribute('aria-label', 'Allow others to view equipment');
-	optionsBody.querySelector('.show_costume')?.setAttribute('aria-label', 'Show costume');
-	optionsBody.append(visibility.parentNode);
-	stage.insertAdjacentHTML('beforeend', '<div class="equipment-stage-actions"><label title="This client does not support equipment effects in the preview"><input type="checkbox" disabled> Show Equip Effects</label></div>');
+	const oldVisibility = legacyFooter.querySelector('.show_equip');
+	const legacyOptions = oldVisibility.parentNode;
+	oldVisibility.nextElementSibling?.remove();
+	oldVisibility.remove();
+	const costumeToggle = legacyOptions.querySelector('.show_costume');
+	if (costumeToggle) {
+		costumeToggle.setAttribute('aria-label', 'Show costume');
+		optionsBody.append(legacyOptions);
+	}
+	stage.insertAdjacentHTML('beforeend', `<div class="equipment-stage-actions">
+		<label title="Allow other players to view your equipment"><input class="equipment-visibility" type="checkbox"> Show Equip</label>
+	</div>`);
 	stage.querySelector('.equipment-stage-actions').append(options);
+	const visibility = stage.querySelector('.equipment-visibility');
+	visibility.addEventListener('change', () => component.onConfigUpdate(0, Number(visibility.checked)));
 
-	const bag = document.createElement('details');
+	const bag = document.createElement('section');
 	bag.className = 'equipment-bag';
-	const compact = matchMedia('(max-width: 767px), (orientation: landscape) and (max-height: 540px)');
+	bag.setAttribute('aria-label', 'Available Equipment');
 	bag.innerHTML = `
-		<summary>Available Equipment</summary>
 		<div class="equipment-bag-body">
 			<div class="equipment-filters" role="group" aria-label="Equipment categories">${categories.map(([key, label]) =>
 				`<button type="button" data-filter="${key}" aria-label="${label}" title="${label}" aria-pressed="${key === 'all'}">${key === 'all' ? 'All' : icon(key)}</button>`
 			).join('')}</div>
 			<div class="equipment-inventory-grid" aria-label="Available equipment"></div>
 		</div>`;
-
-	const summary = document.createElement('details');
-	summary.className = 'equipment-summary';
-
-	summary.innerHTML = `
-		<summary>${icon('diamond')} <span>Equip Info (Total)</span></summary>
-		<dl>${battle.map(label => `<div class="equipment-stat-row"><dt>${label}</dt><dd data-stat="${label}">—</dd></div>`).join('')}</dl>`;
-	const actions = document.createElement('div');
-	actions.className = 'equipment-actions';
-	actions.innerHTML = `<button class="equipment-info-toggle" type="button" aria-expanded="false">Equip Info</button>
-		<button class="equipment-preset" type="button">${icon('save')} Equipment Preset</button>`;
-
-	const preset = actions.querySelector('.equipment-preset');
-	const switchButton = legacyFooter.querySelector('.switch_equip');
-	preset.disabled = !switchButton || PACKETVER.value < 20170621;
-	preset.title = preset.disabled ? 'Equipment switching is unavailable on this server' : 'Open the server’s equipment switch set';
-	preset.addEventListener('click', () => switchButton?.click());
-	const infoToggle = actions.querySelector('.equipment-info-toggle');
-	infoToggle.addEventListener('click', () => {
-		summary.open = !summary.open;
-		if (summary.open) summary.scrollIntoView({ block: 'nearest' });
-	});
-	summary.querySelector('summary').addEventListener('click', event => {
-		if (!compact.matches) event.preventDefault();
-	});
-	summary.addEventListener('toggle', () => infoToggle.setAttribute('aria-expanded', summary.open));
-
-	panel.prepend(stage, bag, ...other, summary);
-	panel.insertAdjacentHTML('afterbegin', renderCharacterProfile());
-	function placeActions() {
-		bag.open = !compact.matches;
-		summary.open = !compact.matches;
-		if (compact.matches) panel.after(actions);
-		else bag.append(actions);
-	}
-	compact.addEventListener('change', placeActions);
-	placeActions();
+	panel.prepend(stage, bag, ...other);
 	for (const gear of [general, costume]) {
 		const canvas = gear.querySelector('canvas');
 		canvas.width = 96;
@@ -278,20 +243,18 @@ export function setupEquipmentPanel(component) {
 
 	function setTab(tab) {
 		panel.dataset.activeTab = tab;
-		const generalView = tab === 'general';
-		bag.hidden = !generalView;
-		summary.hidden = !generalView;
-		actions.hidden = !generalView;
+		bag.hidden = tab !== 'general';
 	}
+
 	function update() {
-		updateCharacterProfile(panel);
-		for (const [label, value] of WinStats.getEquipmentStats?.()?.battle ?? []) {
-			summary.querySelector(`[data-stat="${label}"]`).textContent = value;
-		}
-		if (bag.open && !bag.hidden) updateInventory();
+		if (!bag.hidden) updateInventory();
 		markSelection();
 	}
-	bag.addEventListener('toggle', () => { if (bag.open) updateInventory(); });
+
+	function setEquipVisibility(on) {
+		visibility.checked = Boolean(on);
+	}
+
 	setTab('general');
 	function updateRequest(index, equipped, accepted, message) {
 		if (!currentInfoAction || ItemInfo.getEquipmentAction() !== currentInfoAction) return;
@@ -309,5 +272,5 @@ export function setupEquipmentPanel(component) {
 		if (currentInfoAction && ItemInfo.getEquipmentAction() === currentInfoAction) ItemInfo.remove();
 	}
 
-	return { setTab, update, select, updateRequest, closeItemInfo };
+	return { setTab, update, setEquipVisibility, select, updateRequest, closeItemInfo };
 }

@@ -137,6 +137,7 @@ export function createEquipment({
 		const root = Component.getRoot();
 		if (modernPanel) {
 			equipmentPanel = setupEquipmentPanel(this);
+			equipmentPanel.setEquipVisibility(_showEquip);
 			this._setupScrollbars = function setupScrollbars() {};
 			keepPanelInViewport(this._host);
 			root.querySelector('.panel').addEventListener('wheel', event => event.stopPropagation());
@@ -230,7 +231,7 @@ export function createEquipment({
 		const viewStatusBtn = root.querySelector('.view_status');
 		if (viewStatusBtn) viewStatusBtn.addEventListener('mousedown', toggleStatus);
 		const showEquipBtn = root.querySelector('.show_equip');
-		if (showEquipBtn) showEquipBtn.addEventListener(modernPanel ? 'click' : 'mousedown', toggleEquip);
+		if (showEquipBtn) showEquipBtn.addEventListener('mousedown', toggleEquip);
 		if (costumeConfig) {
 			const showCostumeBtn = root.querySelector('.show_costume');
 			if (showCostumeBtn) showCostumeBtn.addEventListener(modernPanel ? 'click' : 'mousedown', toggleCostume);
@@ -556,6 +557,10 @@ export function createEquipment({
 
 	Component.setEquipConfig = function setEquipConfig(on) {
 		_showEquip = on;
+		if (modernPanel) {
+			equipmentPanel?.setEquipVisibility(on);
+			return;
+		}
 		Client.loadFile(DB.INTERFACE_PATH + 'checkbox_' + (on ? '1' : '0') + '.bmp', data => {
 			const root = Component.getRoot();
 			const btn = root.querySelector('.show_equip');
