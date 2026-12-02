@@ -169,6 +169,10 @@ class ScrollBar {
 	 * @param {HTMLElement} element
 	 */
 	static applyDOMScrollbar(element) {
+		if (element.hasAttribute('data-native-scrollbar')) {
+			return;
+		}
+
 		if (element._roScrollbarApplied) {
 			const wrapper = element.querySelector(':scope > .ro-custom-scrollbar');
 			if (!wrapper) {

@@ -179,7 +179,7 @@
 	flex: 1;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	scrollbar-color: #91b3e1 transparent;
+	scrollbar-color: #acbfdf transparent;
 	scrollbar-width: thin;
 	touch-action: pan-y;
 }
