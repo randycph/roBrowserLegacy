@@ -1,0 +1,416 @@
+#NpcStore.modern-buy {
+	position: fixed;
+	display: grid;
+	place-items: center;
+	background: #0c173338;
+}
+
+.game-window-backdrop ~ #NpcStore.modern-buy {
+	background: transparent;
+}
+
+#NpcStore.modern-buy > :not(.shop-buy),
+.shop-buy [hidden],
+.shop-buy[hidden] {
+	display: none !important;
+}
+
+.shop-buy,
+.shop-buy * {
+	box-sizing: border-box;
+}
+
+.shop-buy {
+	--shop-border: #b2c7ea;
+	--shop-ink: #132b53;
+	--shop-blue: #426eaa;
+	--shop-surface: #eef3fb;
+	--shop-raised: #e5edf9;
+	display: flex;
+	flex-direction: column;
+	width: min(960px, calc(100vw - 28px));
+	height: min(674px, calc(100dvh - 24px));
+	overflow: hidden;
+	border: 1px solid var(--shop-border);
+	border-radius: 16px;
+	background: var(--shop-surface);
+	box-shadow: 0 5px 20px #142e5638;
+	color: var(--shop-ink);
+	font: 600 clamp(12px, min(1.45vw, 3.2dvh), 16px)/1.25 Arial, Helvetica, sans-serif;
+}
+
+.shop-buy > .popup-heading {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	min-height: clamp(40px, 8dvh, 57px);
+	gap: 10px;
+	padding: 4px 9px 4px 15px;
+	border-bottom: 1px solid var(--shop-border);
+	background: #c3d4ef;
+}
+
+.shop-logo {
+	display: block;
+	width: 82px;
+	max-height: 46px;
+	object-fit: contain;
+}
+
+.shop-buy .popup-title {
+	justify-self: center;
+	margin: 0;
+	color: var(--shop-ink);
+	font-size: clamp(16px, 4dvh, 24px);
+	letter-spacing: normal;
+}
+
+.shop-buy .shop-close {
+	display: grid;
+	place-items: center;
+	width: clamp(27px, 7dvh, 40px);
+	height: clamp(27px, 7dvh, 40px);
+	padding: 0;
+	border: 1px solid #96b2da;
+	border-radius: 10px;
+	background: #f0f6ff;
+	box-shadow: none;
+	color: var(--shop-ink);
+	font: 700 clamp(22px, 5.6dvh, 34px)/1 Arial, sans-serif;
+}
+
+.shop-buy :is(button, input) {
+	min-width: 0;
+	font: inherit;
+	color: inherit;
+}
+
+.shop-buy button:enabled {
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.shop-buy button:disabled {
+	opacity: .5;
+}
+
+.shop-buy :is(button, input, .shop-description):focus-visible {
+	outline: 2px solid #366ab4;
+	outline-offset: -2px;
+}
+
+.shop-buy :is(.shop-sell, .shop-categories button, .shop-cancel, .shop-confirm) {
+	border: 1px solid var(--shop-border);
+	border-radius: 9px;
+	background: var(--shop-raised);
+}
+
+.shop-buy .shop-sell {
+	min-height: 27px;
+	padding: 3px 8px;
+	font-size: .85em;
+	white-space: nowrap;
+}
+
+.shop-body {
+	display: grid;
+	flex: 1;
+	min-height: 0;
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: clamp(7px, 1.3vw, 14px);
+	padding: clamp(7px, 1.3vw, 15px);
+}
+
+.shop-categories {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: clamp(3px, .65vw, 7px);
+}
+
+.shop-categories button,
+.shop-confirm {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: clamp(4px, .9vw, 10px);
+	min-height: clamp(30px, 6dvh, 44px);
+	padding: 4px;
+}
+
+.shop-buy svg {
+	width: 1.2em;
+	height: 1.2em;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.shop-buy :is(.shop-categories button[aria-pressed='true'], .shop-confirm) {
+	border-color: #3e6194;
+	background: var(--shop-blue);
+	color: #fff;
+}
+
+.shop-layout {
+	display: grid;
+	min-height: 0;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: clamp(6px, 1.2vw, 13px);
+}
+
+.shop-list-panel,
+.shop-details {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	gap: clamp(5px, 1dvh, 10px);
+	padding: clamp(6px, 1.1vw, 13px);
+	border: 1px solid var(--shop-border);
+	border-radius: 12px;
+	background: #f4f7fd;
+}
+
+.shop-items,
+.shop-description {
+	min-height: 0;
+	flex: 1;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-color: #91b3e1 transparent;
+	scrollbar-width: thin;
+	touch-action: pan-y;
+}
+
+.shop-items {
+	padding-inline-end: 4px;
+}
+
+.shop-item {
+	display: grid;
+	grid-template-columns: clamp(32px, 7dvh, 62px) minmax(0, 1fr);
+	align-items: stretch;
+	width: 100%;
+	min-height: clamp(33px, 6.8dvh, 53px);
+	margin-bottom: 3px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 9px;
+	background: var(--shop-raised);
+	text-align: start;
+}
+
+.shop-item[aria-pressed='true'] {
+	border-color: #83a6da;
+	background: #cadef7;
+}
+
+.shop-item-icon,
+.shop-detail-icon {
+	display: block;
+	border-radius: 8px;
+	background: #dbe7f9 center / auto no-repeat;
+	image-rendering: pixelated;
+}
+
+.shop-item-icon {
+	background-size: min(30px, 75%);
+}
+
+.shop-item-text {
+	display: grid;
+	align-content: center;
+	gap: 2px;
+	min-width: 0;
+	padding-inline: 8px;
+}
+
+.shop-item-text strong {
+	overflow-wrap: anywhere;
+}
+
+.shop-item-price {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-size: .9em;
+}
+
+.shop-coin {
+	display: grid;
+	place-items: center;
+	width: 1.2em;
+	height: 1.2em;
+	border: 1px solid #b98016;
+	border-radius: 50%;
+	background: #ffd764;
+	color: #594219;
+	font-size: .9em;
+}
+
+.shop-empty {
+	display: grid;
+	flex: 1;
+	place-items: center;
+	margin: 0;
+}
+
+.shop-search-box {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 29px;
+	padding-inline: 7px;
+	border: 1px solid var(--shop-border);
+	border-radius: 8px;
+}
+
+.shop-search-box input {
+	flex: 1;
+	min-height: 27px;
+	padding: 2px;
+	border: 0;
+	background: transparent;
+}
+
+.shop-summary {
+	display: grid;
+	grid-template-columns: clamp(38px, 11dvh, 80px) minmax(0, 1fr);
+	gap: 9px;
+	line-height: 1.3;
+}
+
+.shop-detail-icon {
+	aspect-ratio: 1;
+	border: 1px solid var(--shop-border);
+	background-size: min(42px, 76%);
+}
+
+.shop-name {
+	display: block;
+	font-size: clamp(15px, 3.3dvh, 23px);
+	overflow-wrap: anywhere;
+}
+
+.shop-category {
+	display: inline-block;
+	margin: 2px 0;
+	padding: 1px 7px;
+	border-radius: 8px;
+	background: #dce8fa;
+	font-size: .88em;
+}
+
+.shop-description {
+	margin: 0;
+	padding: 7px 0;
+	border-top: 1px solid var(--shop-border);
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	font-weight: 400;
+}
+
+.shop-checkout {
+	display: grid;
+	gap: clamp(3px, .75dvh, 7px);
+	margin-top: auto;
+	padding-top: 5px;
+	border-top: 1px solid var(--shop-border);
+}
+
+.shop-quantity {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto clamp(38px, 6vw, 76px) auto;
+	align-items: center;
+	gap: 5px;
+}
+
+.shop-quantity :is(button, input) {
+	min-height: clamp(27px, 4.7dvh, 35px);
+	border: 1px solid var(--shop-border);
+	background: var(--shop-surface);
+	text-align: center;
+}
+
+.shop-quantity button {
+	aspect-ratio: 1;
+	padding: 0;
+	border-radius: 50%;
+}
+
+.shop-quantity input {
+	width: 100%;
+	padding: 0 3px;
+	appearance: textfield;
+	border-radius: 8px;
+}
+
+.shop-quantity input::-webkit-inner-spin-button,
+.shop-quantity input::-webkit-outer-spin-button {
+	appearance: none;
+}
+
+.shop-total,
+.shop-zeny {
+	display: flex;
+	justify-content: space-between;
+	gap: 4px;
+	padding: 3px 7px;
+	border-radius: 7px;
+	background: #dce7f9;
+}
+
+.shop-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 7px;
+}
+
+.shop-actions button {
+	min-height: clamp(28px, 5.8dvh, 42px);
+}
+
+.shop-message {
+	margin: 0;
+	color: #a72c3d;
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	#NpcStore.modern-buy { place-items: stretch end; }
+
+	.shop-buy {
+		width: min(760px, 88vw);
+		height: 100dvh;
+		padding-inline-end: env(safe-area-inset-right, 0px);
+		border-radius: 11px 0 0 11px;
+	}
+
+	.shop-buy > .popup-heading {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		padding-block-start: max(4px, env(safe-area-inset-top, 0px));
+	}
+
+	.shop-logo { display: none; }
+	.shop-buy .popup-title { justify-self: start; }
+	.shop-body { gap: 5px; padding-block-end: max(6px, env(safe-area-inset-bottom, 0px)); }
+	.shop-layout { gap: 5px; }
+	.shop-categories button { min-height: 28px; font-size: .9em; }
+	.shop-list-panel, .shop-details { gap: 4px; }
+}
+
+@media (orientation: landscape) and (max-width: 680px) {
+	.shop-categories button { flex-direction: column; gap: 2px; }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+	.shop-buy { width: calc(100vw - 12px); }
+	.shop-buy > .popup-heading { grid-template-columns: minmax(0, 1fr) auto auto; }
+	.shop-logo { display: none; }
+	.shop-buy .popup-title { justify-self: start; }
+	.shop-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.shop-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(105px, 24dvh, 200px) minmax(0, 1fr); }
+	.shop-details { overflow-y: auto; }
+	.shop-description { min-height: 32px; }
+}

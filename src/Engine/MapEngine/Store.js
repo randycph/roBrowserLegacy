@@ -287,22 +287,22 @@ function onSellToBuyingStoreResult(pkt) {
  * @param {object} pkt - PACKET.ZC.PC_SELL_ITEMLIST
  */
 function onSellList(pkt) {
+	if (NpcStore.submitInventorySale(pkt.itemList, submitSellItems)) {
+		return;
+	}
+
 	NpcStore.append();
 	NpcStore.setType(NpcStore.Type.SELL);
 	NpcStore.setList(pkt.itemList);
-	NpcStore.onSubmit = itemList => {
-		const _pkt = new PACKET.CZ.PC_SELL_ITEMLIST();
-		const count = itemList.length;
+	NpcStore.onSubmit = submitSellItems;
+}
 
-		for (let i = 0; i < count; ++i) {
-			_pkt.itemList.push({
-				index: itemList[i].index,
-				count: itemList[i].count
-			});
-		}
-
-		Network.sendPacket(_pkt);
-	};
+function submitSellItems(itemList) {
+	const packet = new PACKET.CZ.PC_SELL_ITEMLIST();
+	for (const { index, count } of itemList) {
+		packet.itemList.push({ index, count });
+	}
+	Network.sendPacket(packet);
 }
 
 /**
@@ -311,8 +311,10 @@ function onSellList(pkt) {
  * @param {object} pkt - PACKET_ZC.PC.SELL_RESULT
  */
 function onSellResult(pkt) {
-	NpcStore.setClosePacketSent(true);
-	NpcStore.remove();
+	if (!NpcStore.finishInventorySale(pkt.result === 0)) {
+		NpcStore.setClosePacketSent(true);
+		NpcStore.remove();
+	}
 
 	// success
 	if (pkt.result === 0) {

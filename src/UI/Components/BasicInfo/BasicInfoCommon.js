@@ -45,6 +45,7 @@ import Achievement from 'UI/Components/Achievement/Achievement.js';
 import Reputation from 'UI/Components/Reputation/Reputation.js';
 import AutoLoot from 'UI/Components/AutoLoot/AutoLoot.js';
 import AutoCombat from 'UI/Components/AutoCombat/AutoCombat.js';
+import NpcStore from 'UI/Components/NpcStore/NpcStore.js';
 import mobileExperienceCss from './MobileExperience.css?raw&v=combatdock20261119';
 import mobileMenuCss from './MobileMenu.css?raw&v=mobilezoom20261119';
 import mobileProfileCss from './MobileProfile.css?raw&v=mobilezoom20261119';
@@ -257,6 +258,9 @@ export function createBasicInfo(config) {
 				}
 				break;
 			case 'fieldshop': {
+				if (!NpcStore.setFieldStoreRequested()) {
+					break;
+				}
 				const packet = new PACKET.CZ.REQUEST_CHAT();
 				packet.msg = Session.Entity.display.name + ' : @fieldshop';
 				Network.sendPacket(packet);

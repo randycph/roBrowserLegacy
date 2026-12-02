@@ -18,6 +18,7 @@ import Client from 'Core/Client.js';
 import Session from 'Engine/SessionStorage.js';
 import Network from 'Network/NetworkManager.js';
 import PACKET from 'Network/PacketStructure.js';
+import PACKETVER from 'Network/PacketVerManager.js';
 import Renderer from 'Renderer/Renderer.js';
 import NpcBox from 'UI/Components/NpcBox/NpcBox.js';
 import InputBox from 'UI/Components/InputBox/InputBox.js';
@@ -26,6 +27,7 @@ import WinPopup from 'UI/Components/WinPopup/WinPopup.js';
 import MiniMap from 'UI/Components/MiniMap/MiniMap.js';
 import ChatBox from 'UI/Components/ChatBox/ChatBox.js';
 import GUIComponent from 'UI/GUIComponent.js';
+import NpcStore from 'UI/Components/NpcStore/NpcStore.js';
 
 /**
  * NPC write a message
@@ -169,9 +171,13 @@ function onInputAppear(pkt) {
  * @param {object} pkt - PACKET.ZC.SELECT_DEALTYPE
  */
 function onDealSelection(pkt) {
-	const WinDeal = WinPopup.clone('WinDeal');
 	const NAID = pkt.NAID;
+	if (NpcStore.consumeFieldStoreRequest()) {
+		NpcStore.beginFieldStore(NAID);
+		return;
+	}
 
+	const WinDeal = WinPopup.clone('WinDeal');
 	WinDeal.init = function Init() {
 		this.draggable();
 		this._shadow.querySelector('.text').textContent = DB.getMessage(92);
@@ -218,6 +224,9 @@ function onDealSelection(pkt) {
 		btns.appendChild(
 			createBtn('cancel', function () {
 				WinDeal.remove();
+				const packet =
+					PACKETVER.value >= 20131223 ? new PACKET.CZ.NPC_TRADE_QUIT() : new PACKET.CZ.PC_PURCHASE_ITEMLIST();
+				Network.sendPacket(packet);
 			})
 		);
 	};

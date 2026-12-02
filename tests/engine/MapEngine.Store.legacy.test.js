@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ hooks: new Map(), send: vi.fn(), store: { Type: { BUY: 0, SELL: 1, MARKETSHOP: 4, BARTER_MARKET: 5 }, append: vi.fn(), setType: vi.fn(), setList: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ hooks: new Map(), send: vi.fn(), store: { Type: { BUY: 0, SELL: 1, MARKETSHOP: 4, BARTER_MARKET: 5 }, append: vi.fn(), setType: vi.fn(), setList: vi.fn(), submitInventorySale: vi.fn(() => false) } }));
 vi.mock('Network/NetworkManager.js', () => ({ default: { hookPacket: (p, fn) => mocks.hooks.set(p, fn), sendPacket: mocks.send } }));
 vi.mock('UI/Components/NpcStore/NpcStore.js', () => ({ default: mocks.store }));
 vi.mock('DB/DBManager.js', () => ({ default: {} }));
@@ -32,7 +32,15 @@ describe('2020 NPC merchant shops', () => {
   expect(PacketRegister[0xb0e]).not.toBe(PACKET.ZC.NPC_BARTER_MARKET_ITEMINFO);
  });
  it('keeps the ordinary sell window available', () => {
+  initStore();
   mocks.hooks.get(PACKET.ZC.PC_SELL_ITEMLIST)({ itemList: [] });
   expect(mocks.store.setType).toHaveBeenLastCalledWith(mocks.store.Type.SELL);
+ });
+ it('keeps the sell window closed when Inventory handles the sale', () => {
+  initStore();
+  mocks.store.append.mockClear();
+  mocks.store.submitInventorySale.mockReturnValueOnce(true);
+  mocks.hooks.get(PACKET.ZC.PC_SELL_ITEMLIST)({ itemList: [] });
+  expect(mocks.store.append).not.toHaveBeenCalled();
  });
 });
