@@ -1,26 +1,26 @@
-#NpcStore.modern-buy {
+#NpcStore.field-store-open {
 	position: fixed;
 	display: grid;
 	place-items: center;
 	background: #0c173338;
 }
 
-.game-window-backdrop ~ #NpcStore.modern-buy {
+.game-window-backdrop ~ #NpcStore.field-store-open {
 	background: transparent;
 }
 
-#NpcStore.modern-buy > :not(.shop-buy),
-.shop-buy [hidden],
-.shop-buy[hidden] {
+#NpcStore.field-store-open > :not(.shop-window),
+.shop-window [hidden],
+.shop-window[hidden] {
 	display: none !important;
 }
 
-.shop-buy,
-.shop-buy * {
+.shop-window,
+.shop-window * {
 	box-sizing: border-box;
 }
 
-.shop-buy {
+.shop-window {
 	--shop-border: #b2c7ea;
 	--shop-ink: #132b53;
 	--shop-blue: #426eaa;
@@ -39,7 +39,7 @@
 	font: 600 clamp(12px, min(1.45vw, 3.2dvh), 16px)/1.25 Arial, Helvetica, sans-serif;
 }
 
-.shop-buy > .popup-heading {
+.shop-window > .popup-heading {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto auto;
 	min-height: clamp(40px, 8dvh, 57px);
@@ -56,7 +56,7 @@
 	object-fit: contain;
 }
 
-.shop-buy .popup-title {
+.shop-window .popup-title {
 	justify-self: center;
 	margin: 0;
 	color: var(--shop-ink);
@@ -64,7 +64,7 @@
 	letter-spacing: normal;
 }
 
-.shop-buy .shop-close {
+.shop-window .shop-close {
 	display: grid;
 	place-items: center;
 	width: clamp(27px, 7dvh, 40px);
@@ -78,33 +78,33 @@
 	font: 700 clamp(22px, 5.6dvh, 34px)/1 Arial, sans-serif;
 }
 
-.shop-buy :is(button, input) {
+.shop-window :is(button, input) {
 	min-width: 0;
 	font: inherit;
 	color: inherit;
 }
 
-.shop-buy button:enabled {
+.shop-window button:enabled {
 	cursor: pointer;
 	touch-action: manipulation;
 }
 
-.shop-buy button:disabled {
+.shop-window button:disabled {
 	opacity: .5;
 }
 
-.shop-buy :is(button, input, .shop-description):focus-visible {
+.shop-window :is(button, input, .shop-description):focus-visible {
 	outline: 2px solid #366ab4;
 	outline-offset: -2px;
 }
 
-.shop-buy :is(.shop-sell, .shop-categories button, .shop-cancel, .shop-confirm) {
+.shop-window :is(.shop-switch, .shop-categories button, .shop-cancel, .shop-confirm) {
 	border: 1px solid var(--shop-border);
 	border-radius: 9px;
 	background: var(--shop-raised);
 }
 
-.shop-buy .shop-sell {
+.shop-window .shop-switch {
 	min-height: 27px;
 	padding: 3px 8px;
 	font-size: .85em;
@@ -136,7 +136,7 @@
 	padding: 4px;
 }
 
-.shop-buy svg {
+.shop-window svg {
 	width: 1.2em;
 	height: 1.2em;
 	flex: none;
@@ -147,7 +147,7 @@
 	stroke-linejoin: round;
 }
 
-.shop-buy :is(.shop-categories button[aria-pressed='true'], .shop-confirm) {
+.shop-window :is(.shop-categories button[aria-pressed='true'], .shop-confirm) {
 	border-color: #3e6194;
 	background: var(--shop-blue);
 	color: #fff;
@@ -378,22 +378,22 @@
 }
 
 @media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
-	#NpcStore.modern-buy { place-items: stretch end; }
+	#NpcStore.field-store-open { place-items: stretch end; }
 
-	.shop-buy {
+	.shop-window {
 		width: min(760px, 88vw);
 		height: 100dvh;
 		padding-inline-end: env(safe-area-inset-right, 0px);
 		border-radius: 11px 0 0 11px;
 	}
 
-	.shop-buy > .popup-heading {
+	.shop-window > .popup-heading {
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		padding-block-start: max(4px, env(safe-area-inset-top, 0px));
 	}
 
 	.shop-logo { display: none; }
-	.shop-buy .popup-title { justify-self: start; }
+	.shop-window .popup-title { justify-self: start; }
 	.shop-body { gap: 5px; padding-block-end: max(6px, env(safe-area-inset-bottom, 0px)); }
 	.shop-layout { gap: 5px; }
 	.shop-categories button { min-height: 28px; font-size: .9em; }
@@ -405,10 +405,10 @@
 }
 
 @media (orientation: portrait) and (max-width: 600px) {
-	.shop-buy { width: calc(100vw - 12px); }
-	.shop-buy > .popup-heading { grid-template-columns: minmax(0, 1fr) auto auto; }
+	.shop-window { width: calc(100vw - 12px); }
+	.shop-window > .popup-heading { grid-template-columns: minmax(0, 1fr) auto auto; }
 	.shop-logo { display: none; }
-	.shop-buy .popup-title { justify-self: start; }
+	.shop-window .popup-title { justify-self: start; }
 	.shop-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.shop-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(105px, 24dvh, 200px) minmax(0, 1fr); }
 	.shop-details { overflow-y: auto; }

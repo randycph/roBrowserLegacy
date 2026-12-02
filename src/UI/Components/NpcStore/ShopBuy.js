@@ -39,8 +39,8 @@ function formatZeny(value) {
 	return `Z ${value.toLocaleString()}`;
 }
 
-export function setupShopBuy(component) {
-	const view = component.getRoot().querySelector('.shop-buy');
+export function setupFieldStore(component, getSellableItem) {
+	const view = component.getRoot().querySelector('.shop-window');
 	const find = selector => view.querySelector(selector);
 	const catalog = find('.shop-items');
 	const empty = find('.shop-empty');
@@ -48,8 +48,8 @@ export function setupShopBuy(component) {
 	const quantity = find('.shop-amount');
 	const minus = find('.shop-minus');
 	const plus = find('.shop-plus');
-	const buy = find('.shop-confirm');
-	const sell = find('.shop-sell');
+	const confirm = find('.shop-confirm');
+	const switchMode = find('.shop-switch');
 	const message = find('.shop-message');
 	const description = find('.shop-description');
 	const rows = new Map();
@@ -58,9 +58,10 @@ export function setupShopBuy(component) {
 	let category = 'All';
 	let submitting = false;
 	let loading = true;
+	let selling = false;
 
 	function readQuantity() {
-		return Math.min(maxQuantity, Math.max(1, Math.trunc(quantity.valueAsNumber) || 1));
+		return Math.min(Number(quantity.max), Math.max(1, Math.trunc(quantity.valueAsNumber) || 1));
 	}
 
 	function balance() {
@@ -75,9 +76,9 @@ export function setupShopBuy(component) {
 		find('.shop-zeny strong').textContent = balance().toLocaleString();
 		quantity.disabled = !enabled;
 		minus.disabled = !enabled || amount <= 1;
-		plus.disabled = !enabled || amount >= maxQuantity;
-		buy.disabled = !enabled;
-		sell.disabled = loading || submitting;
+		plus.disabled = !enabled || amount >= Number(quantity.max);
+		confirm.disabled = !enabled;
+		switchMode.disabled = loading || submitting;
 	}
 
 	function select(entry) {
@@ -85,6 +86,7 @@ export function setupShopBuy(component) {
 			rows.get(selected)?.setAttribute('aria-pressed', 'false');
 		}
 		selected = entry;
+		quantity.max = selling && entry ? Math.min(maxQuantity, entry.item.count ?? 1) : maxQuantity;
 		quantity.value = '1';
 		message.hidden = true;
 		find('.shop-summary').hidden = !entry;
@@ -94,9 +96,11 @@ export function setupShopBuy(component) {
 			find('.shop-name').textContent = entry.name;
 			find('.shop-category').textContent = entry.category;
 			find('.shop-price').textContent = formatZeny(entry.price);
-			const owned = (Inventory.list ?? []).reduce((sum, item) => sum + (item.ITID === entry.item.ITID ? item.count ?? 1 : 0), 0);
+			const owned = selling
+				? entry.item.count ?? 1
+				: (Inventory.list ?? []).reduce((sum, item) => sum + (item.ITID === entry.item.ITID ? item.count ?? 1 : 0), 0);
 			find('.shop-owned').textContent = owned.toLocaleString();
-			const lines = entry.info.identifiedDescriptionName;
+			const lines = entry.item.IsIdentified ? entry.info.identifiedDescriptionName : entry.info.unidentifiedDescriptionName;
 			description.textContent = (Array.isArray(lines) ? lines.join('\n') : String(lines ?? ''))
 				.replace(/\^[a-f0-9]{6}/gi, '')
 				.replace(/^\s*[_=-]{3,}\s*$/gm, '')
@@ -119,7 +123,8 @@ export function setupShopBuy(component) {
 		}
 		catalog.hidden = !firstMatch;
 		empty.hidden = Boolean(firstMatch);
-		empty.textContent = rows.size ? 'No items match your search.' : 'No items available.';
+		empty.textContent = rows.size ? 'No items match your search.'
+			: selling ? 'No items available to sell.' : 'No items available.';
 		catalog.scrollTop = 0;
 		if (!selected || rows.get(selected).hidden) {
 			select(firstMatch);
@@ -163,17 +168,25 @@ export function setupShopBuy(component) {
 	for (const button of view.querySelectorAll('.shop-close, .shop-cancel')) {
 		button.addEventListener('click', () => component.remove());
 	}
-	sell.addEventListener('click', () => {
-		sell.disabled = true;
-		component.requestFieldStoreType(component.Type.SELL);
+	switchMode.addEventListener('click', () => {
+		component.requestFieldStoreType(selling ? component.Type.BUY : component.Type.SELL);
 	});
-	buy.addEventListener('click', () => {
+	confirm.addEventListener('click', () => {
 		if (!selected || submitting) {
 			return;
 		}
 		const count = readQuantity();
-		if (count * selected.price > balance()) {
-			message.textContent = 'Not enough Zeny.';
+		let error;
+		if (selling) {
+			const current = getSellableItem(selected.item.index);
+			if (!current || current.ITID !== selected.item.ITID || count > (current.count ?? 1)) {
+				error = 'That quantity is no longer available to sell.';
+			}
+		} else if (count * selected.price > balance()) {
+			error = 'Not enough Zeny.';
+		}
+		if (error) {
+			message.textContent = error;
 			message.hidden = false;
 			return;
 		}
@@ -184,22 +197,29 @@ export function setupShopBuy(component) {
 	});
 
 	return {
-		setItems(items) {
+		setItems(items, type) {
+			selling = type === component.Type.SELL;
+			switchMode.textContent = selling ? 'Buy items' : 'Sell items';
+			confirm.querySelector('span').textContent = selling ? 'Sell' : 'Buy';
+			find('.shop-price-label').textContent = selling ? 'Sell price:' : 'Price:';
+			find('.shop-total span').textContent = selling ? 'You receive' : 'Total Price';
+			catalog.setAttribute('aria-label', selling ? 'Items available to sell' : 'Items available to buy');
 			rows.clear();
 			catalog.replaceChildren();
 			submitting = false;
 			loading = !items;
 			select(null);
 			search.value = '';
-			for (const item of items ?? []) {
+			for (const listing of items ?? []) {
+				const item = selling ? listing : { ...listing, IsIdentified: true };
 				const info = DB.getItemInfo(item.ITID);
-				const name = DB.getItemName({ ...item, IsIdentified: true }).replace(/<[^>]*>/g, '');
+				const name = DB.getItemName(item).replace(/<[^>]*>/g, '');
 				const entry = {
 					item,
 					info,
 					name,
 					searchName: name.toLocaleLowerCase(),
-					price: Number(item.discountprice ?? item.price),
+					price: Number(selling ? item.price : item.discountprice ?? item.price),
 					category: categoryFor(item.type ?? info.type)
 				};
 				const row = document.createElement('button');
@@ -217,7 +237,8 @@ export function setupShopBuy(component) {
 				entry.icon = row.querySelector('.shop-item-icon');
 				catalog.append(row);
 				rows.set(entry, row);
-				Client.loadFile(`${DB.INTERFACE_PATH}item/${info.identifiedResourceName}.bmp`, data => {
+				const resource = item.IsIdentified ? info.identifiedResourceName : info.unidentifiedResourceName;
+				Client.loadFile(`${DB.INTERFACE_PATH}item/${resource}.bmp`, data => {
 					if (!data || !rows.has(entry)) {
 						return;
 					}

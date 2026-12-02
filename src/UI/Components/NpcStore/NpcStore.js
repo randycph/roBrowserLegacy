@@ -30,9 +30,7 @@ import { RPG_WINDOW_LAYER } from 'UI/Components/RpgPanel.js?v=item-foreground';
 import htmlText from './NpcStore.html?raw&v=equipment-store';
 import cssText from './NpcStore.css?raw&v=windows20261126';
 import shopBuyCss from './ShopBuy.css?raw';
-import { setupShopBuy } from './ShopBuy.js';
-
-const storefrontIcon = new URL('./storefront.png', import.meta.url).href;
+import { setupFieldStore } from './ShopBuy.js';
 
 /**
  * Create NPC Store component
@@ -107,9 +105,6 @@ let _fieldStoreRequested = false;
 let _fieldStoreRequestTimer = 0;
 let _fieldStoreActive = false;
 let _fieldStoreNAID = 0;
-let _fieldStoreCategory = 'all';
-let _fieldStoreSearch = '';
-let _fieldStoreSortAscending = true;
 let _pendingInventorySale = null;
 let _inventorySaleTimer = 0;
 
@@ -158,38 +153,7 @@ function _escapeHTML(text) {
  */
 NpcStore.init = function init() {
 	const root = NpcStore.getRoot();
-	this.shopBuy = setupShopBuy(this);
-	root.querySelector('.field-store-icon').src = storefrontIcon;
-	const listArea = root.querySelector('.field-store-list');
-	const cartArea = root.querySelector('.field-store-cart');
-	listArea.appendChild(root.querySelector('.InputWindow'));
-	cartArea.appendChild(root.querySelector('.OutputWindow'));
-	root.querySelector('.field-store-close').addEventListener('click', () => NpcStore.remove());
-	root.querySelector('.field-store-search input').addEventListener('input', event => {
-		_fieldStoreSearch = event.currentTarget.value.trim().toLocaleLowerCase();
-		filterFieldStoreItems();
-	});
-	root.querySelector('.field-store-sort').addEventListener('click', event => {
-		_fieldStoreSortAscending = !_fieldStoreSortAscending;
-		const content = root.querySelector('.InputWindow .content');
-		const items = [...content.querySelectorAll('.item')];
-		items.sort((a, b) => {
-			const first = _input[Number(a.dataset.index)]?.discountprice ?? _input[Number(a.dataset.index)]?.price ?? 0;
-			const second = _input[Number(b.dataset.index)]?.discountprice ?? _input[Number(b.dataset.index)]?.price ?? 0;
-			return (first - second) * (_fieldStoreSortAscending ? 1 : -1);
-		}).forEach(item => content.appendChild(item));
-		event.currentTarget.classList.toggle('descending', !_fieldStoreSortAscending);
-	});
-	root.querySelectorAll('.field-store-tab').forEach(button => {
-		button.addEventListener('click', () => NpcStore.requestFieldStoreType(Number(button.dataset.storeType)));
-	});
-	root.querySelectorAll('[data-store-category]').forEach(button => {
-		button.addEventListener('click', () => {
-			_fieldStoreCategory = button.dataset.storeCategory;
-			root.querySelectorAll('[data-store-category]').forEach(tab => tab.classList.toggle('active', tab === button));
-			filterFieldStoreItems();
-		});
-	});
+	this.fieldStore = setupFieldStore(this, getSellableInventoryItem);
 
 	root.querySelector('.btn.cancel').addEventListener('click', () => this.remove());
 	root.querySelector('.btn.buy').addEventListener('click', () => this.submit());
@@ -228,33 +192,14 @@ NpcStore.init = function init() {
 		});
 		content.addEventListener('dblclick', e => {
 			const item = e.target.closest('.item');
-			if (_fieldStoreActive) {
-				e.preventDefault();
-				return;
-			}
 			if (item) {
 				onItemSelected.call(item);
-			}
-		});
-		content.addEventListener('click', e => {
-			if (!_fieldStoreActive || !root.querySelector('.InputWindow').contains(content)) return;
-			const item = e.target.closest('.item');
-			if (item) {
-				requestMoveItem(
-					parseInt(item.dataset.index, 10),
-					root.querySelector('.InputWindow .content'),
-					root.querySelector('.OutputWindow .content'),
-					true
-				);
 			}
 		});
 		content.addEventListener('mousedown', e => {
 			const item = e.target.closest('.item');
 			if (item) {
 				onItemFocus.call(item);
-				if (_fieldStoreActive && root.querySelector('.InputWindow').contains(content)) {
-					showFieldStoreDetail(item);
-				}
 			}
 		});
 	});
@@ -305,8 +250,6 @@ NpcStore.init = function init() {
 NpcStore.onAppend = function onAppend() {
 	_closePacketSent = false;
 	NpcStore.focus();
-	const zeny = Session.zeny ?? Session.Entity?.money ?? 0;
-	NpcStore.getRoot().querySelector('.field-store-zeny').textContent = Number(zeny).toLocaleString('en-US');
 
 	Client.loadFile(DB.INTERFACE_PATH + 'checkbox_' + (_preferences.select_all ? 1 : 0) + '.bmp', function (data) {
 		const root = NpcStore.getRoot();
@@ -358,11 +301,9 @@ NpcStore.onRemove = function onRemove() {
 	clearTimeout(_fieldStoreRequestTimer);
 	_fieldStoreRequestTimer = 0;
 	_fieldStoreNAID = 0;
-	_fieldStoreCategory = 'all';
-	_fieldStoreSearch = '';
-	root.querySelector('.shop-buy').hidden = true;
-	root.querySelector('#NpcStore').classList.remove('field-store-mode', 'modern-buy');
-	this.shopBuy.setItems([]);
+	root.querySelector('.shop-window').hidden = true;
+	root.querySelector('#NpcStore').classList.remove('field-store-open');
+	this.fieldStore.setItems([], NpcStore.Type.BUY);
 
 	root.querySelectorAll('.content').forEach(c => {
 		c.innerHTML = '';
@@ -381,7 +322,7 @@ NpcStore.onRemove = function onRemove() {
  */
 NpcStore.onKeyDown = function onKeyDown(event) {
 	if ((event.which === KEYS.ESCAPE || event.key === 'Escape') && this._host.style.display !== 'none') {
-		if (_fieldStoreActive && _type === NpcStore.Type.BUY) {
+		if (_fieldStoreActive) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
 		}
@@ -431,7 +372,6 @@ NpcStore.beginFieldStore = function beginFieldStore(NAID) {
 	NpcStore.append();
 	const type = NpcStore.Type.BUY;
 	NpcStore.setType(type);
-	NpcStore.shopBuy.setItems(null);
 	NpcStore.requestFieldStoreType(type, true);
 };
 
@@ -455,6 +395,11 @@ NpcStore.sellInventoryItem = function sellInventoryItem(item, count, onResult) {
 function canSellItem(item) {
 	return Boolean(item && DB.getItemInfo(item.ITID).moveInfo?.NPCSale !== true &&
 		!(Inventory.npcsalelock && item.PlaceETCTab));
+}
+
+function getSellableInventoryItem(index) {
+	const item = Inventory.getItemByIndex(index);
+	return canSellItem(item) && (item.count ?? 1) > 0 ? item : null;
 }
 
 function reportInventorySaleError(message) {
@@ -527,17 +472,10 @@ NpcStore.finishInventorySale = function finishInventorySaleResult(success) {
 };
 
 NpcStore.requestFieldStoreType = function requestFieldStoreType(type, force = false) {
-	if (!_fieldStoreActive || (!force && type === _type)) return;
-	_fieldStoreCategory = 'all';
-	_fieldStoreSearch = '';
-	const root = NpcStore.getRoot();
-	root.querySelector('.field-store-search input').value = '';
-	root.querySelectorAll('[data-store-category]').forEach(button => {
-		button.classList.toggle('active', button.dataset.storeCategory === 'all');
-	});
-	root.querySelectorAll('.field-store-tab').forEach(button => {
-		button.classList.toggle('active', Number(button.dataset.storeType) === type);
-	});
+	if (!_fieldStoreActive || (!force && type === _type)) {
+		return;
+	}
+	NpcStore.fieldStore.setItems(null, type);
 	sendFieldStoreType(_fieldStoreNAID, type);
 };
 
@@ -570,23 +508,14 @@ function _showAll(root, selector) {
  */
 NpcStore.setType = function setType(type) {
 	const root = NpcStore.getRoot();
-	const modernBuy = _fieldStoreActive && type === NpcStore.Type.BUY;
-	root.querySelector('.shop-buy').hidden = !modernBuy;
-	root.querySelector('#NpcStore').classList.toggle('modern-buy', modernBuy);
-	NpcStore.setStackLayer(_fieldStoreActive ? RPG_WINDOW_LAYER : 0);
+	const fieldStore = _fieldStoreActive && (type === NpcStore.Type.BUY || type === NpcStore.Type.SELL);
+	root.querySelector('.shop-window').hidden = !fieldStore;
+	root.querySelector('#NpcStore').classList.toggle('field-store-open', fieldStore);
+	NpcStore.setStackLayer(fieldStore ? RPG_WINDOW_LAYER : 0);
 	NpcStore.focus();
-	const isFieldShopType = type === NpcStore.Type.BUY || type === NpcStore.Type.SELL;
-	root.querySelector('#NpcStore').classList.toggle('field-store-mode', _fieldStoreActive && isFieldShopType);
-	root.querySelector('.btn.buy').textContent = _fieldStoreActive ? 'Buy' : '';
-	root.querySelector('.btn.sell').textContent = _fieldStoreActive ? 'Sell' : '';
-	root.querySelector('.btn.cancel').textContent = _fieldStoreActive ? 'Cancel' : '';
-	if (_fieldStoreActive && isFieldShopType) {
-		root.querySelectorAll('.field-store-tab').forEach(button => {
-			const active = Number(button.dataset.storeType) === type;
-			button.classList.toggle('active', active);
-			button.setAttribute('aria-pressed', String(active));
-		});
-		root.querySelector('.field-store-title').textContent = type === NpcStore.Type.SELL ? 'Sell Items' : 'Mini Store';
+	if (fieldStore) {
+		_type = type;
+		return;
 	}
 
 	switch (type) {
@@ -692,7 +621,18 @@ NpcStore.setList = function setList(items) {
 	_input.length = 0;
 	_output.length = 0;
 	if (_fieldStoreActive && _type === NpcStore.Type.BUY) {
-		this.shopBuy.setItems(items);
+		this.fieldStore.setItems(items, _type);
+		return;
+	}
+	if (_fieldStoreActive && _type === NpcStore.Type.SELL) {
+		const sellItems = [];
+		for (const entry of items) {
+			const inventoryItem = getSellableInventoryItem(entry.index);
+			if (inventoryItem) {
+				sellItems.push({ ...inventoryItem, price: entry.overchargeprice ?? entry.price });
+			}
+		}
+		this.fieldStore.setItems(sellItems, _type);
 		return;
 	}
 
@@ -793,7 +733,6 @@ NpcStore.setList = function setList(items) {
 			break;
 		}
 	}
-	if (_fieldStoreActive) filterFieldStoreItems();
 };
 
 NpcStore.setPriceLimit = function setPriceLimit(price) {
@@ -924,40 +863,6 @@ function prettyZeny(val, useStyle) {
 	return str;
 }
 
-function getFieldStoreCategory(type) {
-	if (type === ItemType.HEALING || type === ItemType.USABLE || type === ItemType.DELAYCONSUME) return 'consumable';
-	if (type === ItemType.WEAPON || type === ItemType.ARMOR || type === ItemType.PETARMOR || type === ItemType.SHADOWGEAR || type === ItemType.AMMO) return 'equipment';
-	if (type === ItemType.CARD) return 'card';
-	if (type === ItemType.ETC) return 'material';
-	return 'misc';
-}
-
-function filterFieldStoreItems() {
-	const root = NpcStore.getRoot();
-	const content = root.querySelector('.InputWindow .content');
-	if (!content) return;
-	content.querySelectorAll('.item').forEach(item => {
-		const matchesCategory = _fieldStoreCategory === 'all' || item.dataset.storeCategory === _fieldStoreCategory;
-		const matchesSearch = !_fieldStoreSearch || item.querySelector('.name')?.textContent.toLocaleLowerCase().includes(_fieldStoreSearch);
-		item.style.display = matchesCategory && matchesSearch ? '' : 'none';
-	});
-}
-
-function showFieldStoreDetail(element) {
-	const item = _input[Number(element.dataset.index)];
-	if (!item) return;
-	const root = NpcStore.getRoot();
-	const detail = root.querySelector('.field-store-detail');
-	detail.querySelector('.field-store-item-name').textContent = DB.getItemName(item);
-	detail.querySelector('.field-store-item-category').textContent = element.dataset.storeCategory || 'Item';
-	detail.querySelector('.field-store-item-price').textContent = `${prettyZeny(item.discountprice || item.overchargeprice || item.price)} Zeny`;
-	const owned = _type === NpcStore.Type.SELL ? item.count : Inventory.getItemById(item.ITID)?.count || 0;
-	detail.querySelector('.field-store-item-owned').textContent = Number(owned).toLocaleString('en-US');
-	const icon = detail.querySelector('.field-store-preview');
-	icon.style.backgroundImage = element.querySelector('.icon')?.style.backgroundImage || '';
-	detail.classList.add('selected');
-}
-
 /**
  * Add item to the list
  *
@@ -1010,7 +915,7 @@ function addItem(content, item) {
 		const buyingClass = _type === NpcStore.Type.BUYING_STORE ? ' amountBuying' : '';
 		amountText = _type === NpcStore.Type.BUYING_STORE ? ' ea.' : '';
 		const html =
-			`<div class="item" draggable="true" data-index="${item.index}" data-store-category="${getFieldStoreCategory(it.type)}">` +
+			`<div class="item" draggable="true" data-index="${item.index}">` +
 			`<div class="icon"></div>` +
 			`<div class="amount${buyingClass}">` +
 			(isFinite(item.count) ? item.count : _type === NpcStore.Type.BUYING_STORE ? 0 : '') +
@@ -1353,7 +1258,8 @@ function transferSellItemStack(index) {
 
 NpcStore.inventoryTransferPriority = InventoryItemTransferPriority.NPC_STORE;
 NpcStore.isSellingInventory = function isSellingInventory() {
-	return Boolean(NpcStore._host?.isConnected && NpcStore._host.style.display !== 'none' && _type === NpcStore.Type.SELL);
+	return Boolean(!_fieldStoreActive && NpcStore._host?.isConnected &&
+		NpcStore._host.style.display !== 'none' && _type === NpcStore.Type.SELL);
 };
 
 NpcStore.canQueueInventorySale = function canQueueInventorySale(item) {

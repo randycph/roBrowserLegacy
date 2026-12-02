@@ -1,9 +1,9 @@
 <div id="NpcStore">
-	<section class="shop-buy" role="dialog" aria-modal="true" aria-labelledby="shop-buy-title" hidden>
+	<section class="shop-window" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden>
 		<header class="popup-heading">
 			<img class="shop-logo" src="/applications/pwa/assets/ragnarok-forever-logo.png" alt="" />
-			<h2 class="popup-title" id="shop-buy-title">Store</h2>
-			<button class="shop-sell" type="button">Sell items</button>
+			<h2 class="popup-title" id="shop-title">Store</h2>
+			<button class="shop-switch" type="button">Sell items</button>
 			<button class="close shop-close" type="button" aria-label="Close Store">×</button>
 		</header>
 		<div class="shop-body">
@@ -23,7 +23,7 @@
 						<div>
 							<strong class="shop-name"></strong>
 							<span class="shop-category"></span>
-							<div>Price: <b class="shop-price"></b></div>
+							<div><span class="shop-price-label">Price:</span> <b class="shop-price"></b></div>
 							<div>Owned: <b class="shop-owned"></b></div>
 						</div>
 					</div>
@@ -35,54 +35,20 @@
 							<input class="shop-amount" id="shop-amount" type="number" min="1" max="30000" value="1" inputmode="numeric" />
 							<button class="shop-plus" type="button" aria-label="Increase quantity">+</button>
 						</div>
-						<div class="shop-total">Total Price <strong></strong></div>
+						<div class="shop-total"><span>Total Price</span> <strong></strong></div>
 						<div class="shop-zeny">Zeny <strong></strong></div>
 						<p class="shop-message" role="status" hidden></p>
 						<div class="shop-actions">
 							<button class="shop-cancel" type="button">Cancel</button>
 							<button class="shop-confirm" type="button">
 								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
-								Buy
+								<span>Buy</span>
 							</button>
 						</div>
 					</div>
 				</section>
 			</div>
 		</div>
-	</section>
-	<div class="field-store-backdrop"></div>
-	<section class="field-store-panel" aria-label="Mini Store">
-		<header class="field-store-header">
-			<img class="field-store-icon" alt="" />
-			<div class="field-store-title">Mini Store</div>
-			<div class="field-store-caption">Essentials for your adventure</div>
-			<button class="field-store-close" type="button" aria-label="Close store">×</button>
-		</header>
-		<nav class="field-store-tabs" aria-label="Shop mode">
-			<button type="button" class="field-store-tab active" data-store-type="0">🛒 <span>Buy</span></button>
-			<button type="button" class="field-store-tab" data-store-type="1">♙ <span>Sell</span></button>
-		</nav>
-		<nav class="field-store-categories" aria-label="Item category">
-			<button type="button" class="active" data-store-category="all">▦ <span>All</span></button>
-			<button type="button" data-store-category="consumable">◉ <span>Consumable</span></button>
-			<button type="button" data-store-category="equipment">⚔ <span>Equipment</span></button>
-			<button type="button" data-store-category="material">◌ <span>Material</span></button>
-			<button type="button" data-store-category="card">◇ <span>Card</span></button>
-			<button type="button" data-store-category="misc">••• <span>Misc</span></button>
-			<label class="field-store-search"><span>⌕</span><input type="search" placeholder="Search items…" aria-label="Search items" /></label>
-			<button type="button" class="field-store-sort" aria-label="Sort by price">↕ <span>Sort</span></button>
-		</nav>
-		<div class="field-store-body">
-			<div class="field-store-list"></div>
-			<div class="field-store-cart">
-				<div class="field-store-detail" aria-live="polite">
-					<div class="field-store-detail-top"><div class="field-store-preview"></div><div><strong class="field-store-item-name">Select an item</strong><span class="field-store-item-category">Item details</span></div></div>
-					<div class="field-store-detail-meta"><span>Price <b class="field-store-item-price">—</b></span><span>Owned <b class="field-store-item-owned">—</b></span></div>
-					<p>Tap an item to review it and add it to your order.</p>
-				</div>
-			</div>
-		</div>
-		<div class="field-store-note"><span>Choose an item, then add it to your order.</span><strong>Zeny <b class="field-store-zeny">0</b></strong></div>
 	</section>
 	<div class="InputWindow">
 		<div class="titlebar">
