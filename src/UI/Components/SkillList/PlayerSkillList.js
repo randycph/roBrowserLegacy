@@ -1,6 +1,7 @@
 import Client from 'Core/Client.js';
 import DB from 'DB/DBManager.js';
 import Preferences from 'Core/Preferences.js';
+import MonsterTable from 'DB/Monsters/MonsterTable.js';
 import SkillInfo from 'DB/Skills/SkillInfo.js';
 import SkillTreeView from 'DB/Skills/SkillTreeView.js';
 import Session from 'Engine/SessionStorage.js';
@@ -10,6 +11,7 @@ import { _formatROText } from 'UI/Components/SkillDescription/SkillDescription.j
 import SkillTargetSelection from 'UI/Components/SkillTargetSelection/SkillTargetSelection.js';
 import { attachTouchDrag } from '../../TouchDrag.js?v=skills-panel';
 import { createSkillUpgradeOrder, resolveSkillRequirements, stageSkillPlan } from './SkillRequirements.js';
+import { layoutSkillTree } from './SkillTreeLayout.js';
 import panelCss from '../RpgPanel.css?raw&v=popup-headings';
 import htmlText from './PlayerSkillList.html?raw&v=popup-headings';
 import cssText from './PlayerSkillList.css?raw&v=popup-headings';
@@ -35,6 +37,7 @@ function button(className, text, onClick) {
 
 function getSkillGroups(job) {
 	const groups = new Map();
+	const jobs = new Map();
 	const visited = new Set();
 
 	while (job != null && !visited.has(job)) {
@@ -43,6 +46,7 @@ function getSkillGroups(job) {
 		if (!tree) {
 			break;
 		}
+		if (!jobs.has(tree.list)) jobs.set(tree.list, MonsterTable[job] || jobLabels[tree.list]);
 		for (const key of Object.keys(tree)) {
 			const id = Number(key);
 			if (SkillInfo[id] && !groups.has(id)) {
@@ -52,7 +56,7 @@ function getSkillGroups(job) {
 		job = tree.beforeJob;
 	}
 
-	return groups;
+	return { groups, jobs };
 }
 
 function formatDescription(id, job) {
@@ -92,12 +96,35 @@ function targetLabel(type) {
 	return '';
 }
 
+function drawSkillEdges(graph, svg, edges) {
+	const bounds = graph.getBoundingClientRect();
+	const positions = new Map([...graph.querySelectorAll('[data-tree-skill]')].map(card => [
+		Number(card.dataset.treeSkill), card.getBoundingClientRect()
+	]));
+	const path = [];
+	for (const [from, to] of edges) {
+		const first = positions.get(from);
+		const last = positions.get(to);
+		const x = first.left + first.width / 2 - bounds.left;
+		const y = first.bottom - bounds.top;
+		const targetX = last.left + last.width / 2 - bounds.left;
+		const targetY = last.top - bounds.top;
+		if (targetY <= y) continue;
+		const elbow = targetY - (targetY - y) / 2;
+		path.push(`M ${x} ${y} V ${elbow} H ${targetX} V ${targetY} m -4 -5 4 5 4 -5`);
+	}
+	svg.querySelector('path').setAttribute('d', path.join(' '));
+}
+
 export function createPlayerSkillList(name) {
 	const component = new GUIComponent(name, panelCss + cssText);
 	const preferences = Preferences.get(name, { show: false }, 1.0);
 	const skills = new Map();
 	const iconCache = new Map();
 	let groups = new Map();
+	let jobs = new Map();
+	let treeEdges = [];
+	let graphObserver;
 	let jobId;
 	let currentGroup;
 	let selection;
@@ -126,7 +153,7 @@ export function createPlayerSkillList(name) {
 		const nextJob = entity ? (entity._job || entity.job) : 0;
 		if (jobId !== nextJob) {
 			jobId = nextJob;
-			groups = getSkillGroups(jobId);
+			({ groups, jobs } = getSkillGroups(jobId));
 			currentGroup = undefined;
 			selection = undefined;
 			resetPlan();
@@ -291,9 +318,8 @@ export function createPlayerSkillList(name) {
 			appendFact(facts, 'Pending Level', `${preview}${maximum}`);
 		}
 		const sp = learned?.spcost;
-		if (learned?.type && Number.isFinite(sp)) {
-			appendFact(facts, 'SP Cost', sp);
-		}
+		appendFact(facts, 'Max Level', info.MaxLv || '—');
+		appendFact(facts, 'SP Cost', learned?.type && Number.isFinite(sp) ? sp : '—');
 		const target = targetLabel(learned?.type);
 		if (target) {
 			appendFact(facts, 'Target', target);
@@ -301,28 +327,31 @@ export function createPlayerSkillList(name) {
 		detail.append(facts);
 
 		const description = formatDescription(id, jobId);
-		if (description) {
-			detail.append(node('div', 'skills-description', description));
-		}
-
 		const requirements = resolveSkillRequirements(info, jobId, SkillTreeView);
 		if (requirements.length) {
 			const list = node('ul', 'skills-requirements');
 			for (const [required, needed] of requirements) {
-				const name = SkillInfo[required]?.SkillName || DB.getSkillName(required);
+				const requiredName = SkillInfo[required]?.SkillName || DB.getSkillName(required);
 				const actual = currentLevel(required);
 				const met = actual >= needed;
-				const requirement = node('li', met ? '' : 'skills-requirement-unmet', `${name} Lv. ${needed}`);
+				const requirement = node('li', met ? '' : 'skills-requirement-unmet', `${requiredName} Lv. ${needed}`);
 				if (!met) {
 					requirement.append(` (current Lv. ${actual})`);
 				}
 				list.append(requirement);
 			}
-			detail.append(node('strong', '', 'Requirements'), list);
+			const prerequisite = node('div', 'skills-fact skills-prerequisite');
+			const value = node('dd', '');
+			value.append(list);
+			prerequisite.append(node('dt', '', 'Prerequisite'), value);
+			facts.append(prerequisite);
+		} else {
+			appendFact(facts, 'Prerequisite', '—');
 		}
 
-		if (info.MaxLv > 0 && level >= info.MaxLv) {
-			detail.append(node('div', 'skills-max', 'Max Level'));
+		if (description) {
+			detail.append(node('h4', 'skills-description-label', 'Description'),
+				node('div', 'skills-description', description));
 		}
 
 		if (learned?.type && info.bSeperateLv && level > 1) {
@@ -354,6 +383,9 @@ export function createPlayerSkillList(name) {
 
 		const jobButtons = root.querySelector('.skills-jobs');
 		const list = root.querySelector('.skills-list');
+		const graph = root.querySelector('.skills-graph');
+		const cards = root.querySelector('.skills-nodes');
+		const svg = root.querySelector('.skills-edges');
 		const detail = root.querySelector('.skills-detail-content');
 		const message = root.querySelector('.skills-feedback');
 		const listScroll = list.scrollTop;
@@ -378,55 +410,87 @@ export function createPlayerSkillList(name) {
 			selection = visible.find(id => currentLevel(id) > 0) ?? visible[0];
 		}
 
+		const lineage = root.querySelector('.skills-lineage');
+		const lineageChoices = lineage.querySelector('.skills-lineage-groups');
+		lineage.querySelector('summary').textContent = jobGroups.filter(group => group && jobs.get(group))
+			.map(group => jobs.get(group)).join(' / ') || jobs.get(0) || 'Job path';
 		jobButtons.replaceChildren();
+		lineageChoices.replaceChildren();
 		for (const group of jobGroups) {
 			const selected = group === currentGroup;
-			const control = button(`pill${selected ? ' selected' : ''}`, jobLabels[group] || `Job ${group}`, () => {
+			const selectGroup = () => {
 				currentGroup = group;
 				selection = undefined;
 				list.scrollTop = 0;
+				list.scrollLeft = 0;
 				detail.scrollTop = 0;
+				lineage.open = false;
 				render();
-			});
+			};
+			const control = button(`pill${selected ? ' selected' : ''}`, jobLabels[group] || `Job ${group}`, selectGroup);
 			control.setAttribute('aria-pressed', String(selected));
 			control.dataset.skillControl = `group-${group}`;
 			jobButtons.append(control);
-		}
-
-		list.replaceChildren();
-		for (const id of visible) {
-			const info = SkillInfo[id];
-			const learned = skills.get(id);
-			const selected = id === selection;
-			const row = node('div', `skills-row${selected ? ' selected' : ''}`);
-			row.classList.toggle('skills-unlearned', currentLevel(id) === 0);
-			const open = button('skills-row-select', '', () => {
-				if (selection !== id) {
-					detail.scrollTop = 0;
-					selection = id;
-					render();
-				}
+			const choice = button('pill', jobs.get(group) || control.textContent, () => {
+				selectGroup();
+				lineage.querySelector('summary').focus();
 			});
-			open.draggable = false;
-			open.dataset.skillId = id;
-			open.dataset.skillControl = `select-${id}`;
-			open.setAttribute('aria-pressed', String(selected));
-			const title = node('span', 'skills-row-name');
-			const level = previewLevel(id);
-			const label = level > currentLevel(id) ? `Lv. ${level} · Pending` : `Lv. ${level}`;
-			title.append(node('strong', '', info.SkillName), node('span', 'skills-level', label));
-			open.append(icon(id, Boolean(learned?.level && learned.type)), title);
-			row.append(open);
-
-			if (canRaise(id)) {
-				const upgrade = button('pill skills-add', '+', () => stage(id));
-				upgrade.setAttribute('aria-label', `Upgrade ${info.SkillName}`);
-				upgrade.dataset.skillControl = `upgrade-${id}`;
-				upgrade.disabled = Boolean(pending) || points <= cost;
-				row.append(upgrade);
-			}
-			list.append(row);
+			choice.setAttribute('aria-pressed', String(selected));
+			lineageChoices.append(choice);
 		}
+
+		cards.replaceChildren();
+		const layout = layoutSkillTree(visible, id => resolveSkillRequirements(SkillInfo[id], jobId, SkillTreeView));
+		treeEdges = layout.edges;
+		for (const ids of layout.rows) {
+			const treeRow = node('div', 'skills-tree-row');
+			for (const id of ids) {
+				const info = SkillInfo[id];
+				const learned = skills.get(id);
+				const selected = id === selection;
+				const row = node('div', `skills-row${selected ? ' selected' : ''}`);
+				row.dataset.treeSkill = id;
+				const locked = currentLevel(id) === 0 && resolveSkillRequirements(info, jobId, SkillTreeView)
+					.some(([required, level]) => previewLevel(Number(required)) < level);
+				row.classList.toggle('skills-unlearned', currentLevel(id) === 0);
+				row.classList.toggle('skills-locked', locked);
+				const open = button('skills-row-select', '', () => {
+					if (selection !== id) {
+						detail.scrollTop = 0;
+						selection = id;
+						render();
+					}
+				});
+				open.draggable = false;
+				open.dataset.skillId = id;
+				open.dataset.skillControl = `select-${id}`;
+				open.setAttribute('aria-pressed', String(selected));
+				const title = node('span', 'skills-row-name');
+				const level = previewLevel(id);
+				const maximum = info.MaxLv ? ` / ${info.MaxLv}` : '';
+				const label = `Lv. ${level}${maximum}${level > currentLevel(id) ? ' · Pending' : ''}`;
+				title.append(node('strong', '', info.SkillName), node('span', 'skills-level', label));
+				open.append(icon(id, Boolean(learned?.level && learned.type)), title);
+				if (locked) {
+					const lock = node('span', 'skills-lock');
+					lock.setAttribute('role', 'img');
+					lock.setAttribute('aria-label', 'Prerequisites unmet');
+					title.append(lock);
+				}
+				row.append(open);
+
+				if (canRaise(id)) {
+					const upgrade = button('pill skills-add', '+', () => stage(id));
+					upgrade.setAttribute('aria-label', `Upgrade ${info.SkillName}`);
+					upgrade.dataset.skillControl = `upgrade-${id}`;
+					upgrade.disabled = Boolean(pending) || points <= cost;
+					row.append(upgrade);
+				}
+				treeRow.append(row);
+			}
+			cards.append(treeRow);
+		}
+		drawSkillEdges(graph, svg, treeEdges);
 		list.scrollTop = listScroll;
 
 		detail.replaceChildren();
@@ -475,6 +539,10 @@ export function createPlayerSkillList(name) {
 	component.init = function init() {
 		const root = this.getRoot();
 		root.querySelector('.close').addEventListener('click', hide);
+		const backdrop = root.querySelector('.skills-backdrop');
+		for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click']) {
+			backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+		}
 		root.querySelector('.skills-confirm').addEventListener('click', confirm);
 		root.querySelector('.skills-reset').addEventListener('click', () => {
 			resetPlan();
@@ -495,6 +563,10 @@ export function createPlayerSkillList(name) {
 		notice.addEventListener('click', () => this.toggle());
 
 		const list = root.querySelector('.skills-list');
+		const graph = root.querySelector('.skills-graph');
+		const svg = root.querySelector('.skills-edges');
+		svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+		graphObserver = new ResizeObserver(() => drawSkillEdges(graph, svg, treeEdges));
 		attachTouchDrag(list, {
 			itemSelector: '[data-drag-skill]',
 			getPayload: payload,
@@ -531,12 +603,14 @@ export function createPlayerSkillList(name) {
 	};
 
 	component.onAppend = function onAppend() {
+		graphObserver.observe(this.getRoot().querySelector('.skills-graph'));
 		if (!preferences.show) {
 			this.ui.hide();
 		}
 	};
 
 	component.onRemove = function onRemove() {
+		graphObserver.disconnect();
 		notice?.remove();
 		preferences.show = this.ui.is(':visible');
 		preferences.save();
@@ -618,6 +692,10 @@ export function createPlayerSkillList(name) {
 
 	component.getSkillById = function getSkillById(id) {
 		return skills.get(id) ?? null;
+	};
+
+	component.getLearnedSkills = function getLearnedSkills() {
+		return Array.from(skills.values()).filter(skill => skill.level > 0);
 	};
 
 	component.useSkillID = function useSkillID(id, level) {

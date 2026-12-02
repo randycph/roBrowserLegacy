@@ -1,22 +1,32 @@
-<section class="rpg-window skills-window" aria-labelledby="skills-heading">
-	<header class="titlebar popup-heading">
-		<img class="header-icon" src="/src/UI/Components/popup-icons/skills.png" alt="">
-		<h2 id="skills-heading" class="popup-title">Skills</h2>
+<div class="skills-backdrop" aria-hidden="true"></div>
+<section class="rpg-window skills-window" role="dialog" aria-modal="true" aria-labelledby="skills-heading">
+	<header class="titlebar popup-heading skills-header">
+		<img class="skills-logo" src="/applications/pwa/assets/ragnarok-forever-logo.png" alt="">
+		<h2 id="skills-heading" class="popup-title">Skill Tree</h2>
 		<button class="close" type="button" aria-label="Close Skills">&times;</button>
 	</header>
 	<div class="skills-body">
 		<div class="skills-toolbar">
-			<nav class="skills-jobs" aria-label="Skill groups"></nav>
+			<details class="skills-lineage">
+				<summary>Job path</summary>
+				<div class="skills-lineage-groups"></div>
+			</details>
 			<div class="skills-points">Skill Points: <strong>0</strong></div>
 		</div>
 		<div class="skills-columns">
-			<div class="skills-list" role="group" aria-label="Skills in this job"></div>
+			<nav class="skills-jobs" aria-label="Skill groups"></nav>
+			<div class="skills-list" role="group" aria-label="Skills in this job" tabindex="0">
+				<div class="skills-graph">
+					<svg class="skills-edges" aria-hidden="true"></svg>
+					<div class="skills-nodes"></div>
+				</div>
+			</div>
 			<section class="skills-detail" aria-label="Selected skill">
 				<div class="skills-detail-content"></div>
 				<p class="skills-feedback" role="status" hidden></p>
 				<footer class="skills-actions">
-					<button class="pill primary skills-confirm" type="button" disabled>Confirm</button>
-					<button class="pill skills-reset" type="button" disabled>Reset</button>
+					<button class="skills-reset" type="button" disabled>Reset</button>
+					<button class="skills-confirm" type="button" disabled>Confirm</button>
 				</footer>
 			</section>
 		</div>
