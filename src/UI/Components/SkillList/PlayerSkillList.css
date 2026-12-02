@@ -414,7 +414,7 @@
 .skills-actions .skills-confirm:disabled { border-color: #b3bdcf; background: #d8dfed; color: #61718c; cursor: default; }
 .skills-feedback { margin: 0; color: #334f84; font-size: .85em; }
 
-@media (max-width: 960px), (max-height: 540px) {
+@media (max-width: 960px), (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-width: 1024px) {
 	.skills-logo { display: none; }
 	.skills-window .skills-header { padding-inline-start: 10px; }
 	.skills-body { gap: 5px; }
@@ -424,6 +424,29 @@
 	.skills-lineage summary, .skills-points { padding: 3px 6px; }
 	.skills-graph { min-width: max(100%, 320px); }
 	.skills-row { font-size: .88em; }
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	:host {
+		inset: 0 0 0 auto !important;
+		margin: 0;
+		width: min(760px, 88vw);
+	}
+
+	.skills-window {
+		height: 100dvh;
+		max-height: none;
+		padding-inline-end: env(safe-area-inset-right, 0px);
+		border-radius: 11px 0 0 11px;
+	}
+
+	.skills-window .skills-header {
+		padding-block-start: max(4px, env(safe-area-inset-top, 0px));
+	}
+
+	.skills-body {
+		padding-block-end: max(6px, env(safe-area-inset-bottom, 0px));
+	}
 }
 
 @media (max-width: 600px) and (orientation: portrait) {
