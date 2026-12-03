@@ -16,11 +16,13 @@ import PACKETVER from 'Network/PacketVerManager.js';
 import htmlText from './PartyHelper.html?raw';
 import cssText from './PartyHelper.css?raw';
 import WhisperBox from 'UI/Components/WhisperBox/WhisperBox.js';
+import { centerPanel, RPG_WINDOW_LAYER } from '../../RpgPanel.js';
 
 /**
  * Create Component
  */
 const PartyHelper = new GUIComponent('PartyHelper', cssText);
+PartyHelper.setStackLayer(RPG_WINDOW_LAYER + 100);
 
 /**
  * Window type constants
@@ -212,7 +214,6 @@ PartyHelper.onKeyDown = function onKeyDown(event) {
  * Position UI relative to PartyFriends window
  */
 PartyHelper.onAppend = function onAppend() {
-	const base = UIManager.getComponent('PartyFriends');
 	const root = _root();
 
 	const partyContent = root.querySelector('.party-content');
@@ -222,11 +223,6 @@ PartyHelper.onAppend = function onAppend() {
 
 	const nameInput = root.querySelector('.name');
 	if (nameInput) nameInput.value = '';
-
-	if (base && base._host) {
-		this._host.style.top = base._host.style.top;
-		this._host.style.left = `${parseInt(base._host.style.left, 10) + (base._host.offsetWidth || 0) + 10}px`;
-	}
 
 	window.addEventListener('keydown', this._onKeyDown, true);
 };
@@ -349,6 +345,7 @@ PartyHelper.setType = function setType(type) {
 	}
 
 	_type = type;
+	centerPanel(this._host);
 };
 
 /**

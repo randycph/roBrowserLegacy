@@ -11,6 +11,7 @@
 import { createPartyFriends } from '../PartyFriendsCommon.js';
 import htmlText from './PartyFriendsV1.html?raw';
 import cssText from './PartyFriendsV1.css?raw';
+import panelCss from '../PartyPanel.css?raw';
 
 /**
  * Export
@@ -18,6 +19,6 @@ import cssText from './PartyFriendsV1.css?raw';
 export default createPartyFriends({
 	name: 'PartyFriendsV1',
 	htmlText,
-	cssText,
+	cssText: cssText + panelCss,
 	renewalParty: true
 });

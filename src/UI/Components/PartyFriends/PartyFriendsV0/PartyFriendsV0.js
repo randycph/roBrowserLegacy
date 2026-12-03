@@ -11,6 +11,7 @@
 import { createPartyFriends } from '../PartyFriendsCommon.js';
 import htmlText from './PartyFriendsV0.html?raw';
 import cssText from './PartyFriendsV0.css?raw';
+import panelCss from '../PartyPanel.css?raw';
 
 /**
  * Storing Requirement
@@ -18,5 +19,5 @@ import cssText from './PartyFriendsV0.css?raw';
 export default createPartyFriends({
 	name: 'PartyFriendsV0',
 	htmlText,
-	cssText
+	cssText: cssText + panelCss
 });

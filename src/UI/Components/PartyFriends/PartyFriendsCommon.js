@@ -21,6 +21,7 @@
  * @author Vincent Thibault
  */
 
+import { centerPanel, keepPanelInViewport, RPG_WINDOW_LAYER } from '../RpgPanel.js';
 import DB from 'DB/DBManager.js';
 import Camera from 'Renderer/Camera.js';
 import MiniMap from 'UI/Components/MiniMap/MiniMap.js';
@@ -28,7 +29,6 @@ import Preferences from 'Core/Preferences.js';
 import UIPreferences from 'Preferences/UI.js';
 import MonsterTable from 'DB/Monsters/MonsterTable.js';
 import Client from 'Core/Client.js';
-import Renderer from 'Renderer/Renderer.js';
 import Session from 'Engine/SessionStorage.js';
 import Mouse from 'Controls/MouseEventHandler.js';
 import KEYS from 'Controls/KeyEventHandler.js';
@@ -52,6 +52,7 @@ export function createPartyFriends(config) {
 	 * Create Component
 	 */
 	const Component = new GUIComponent(componentName, cssText);
+	Component.setStackLayer(RPG_WINDOW_LAYER);
 
 	/**
 	 * @var {number} index of selection
@@ -88,12 +89,12 @@ export function createPartyFriends(config) {
 	 * @var {Preferences} structure
 	 */
 	const _prefsDefault = {
-		x: 200,
-		y: 200,
+		x: null,
+		y: null,
 		width: 12,
 		height: 6,
 		show: false,
-		friend: true,
+		friend: false,
 		lock: false
 	};
 	if (renewalParty) {
@@ -131,10 +132,10 @@ export function createPartyFriends(config) {
 		}
 	}
 	function _toggleWindow() {
-		if (renewalParty) {
-			Component._host.style.display = _isVisible() ? 'none' : 'block';
+		if (_isVisible()) {
+			onClose();
 		} else {
-			Component.ui.toggle();
+			_showWindow();
 		}
 	}
 
@@ -152,56 +153,51 @@ export function createPartyFriends(config) {
 		// Start loading the helper
 		PartyHelper.prepare();
 
-		// Avoid drag drop problems
-		const baseBtn = root.querySelector('.base');
-		if (baseBtn) {
-			baseBtn.addEventListener('mousedown', event => {
-				event.stopImmediatePropagation();
-				event.preventDefault();
-			});
+		const backdrop = root.querySelector('.party-backdrop');
+		for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click']) {
+			backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
 		}
 
-		// Bind buttons
-		const closeBtn = root.querySelector('.close');
-		if (closeBtn) {
-			closeBtn.addEventListener('click', onClose);
-		}
-
+		root.querySelector('.close').addEventListener('click', onClose);
 		root.querySelectorAll('.lock').forEach(el => {
-			el.addEventListener('mousedown', onToggleLock);
+			el.addEventListener('click', onToggleLock);
 		});
 
-		root.querySelectorAll('.switchtab.off').forEach(el => {
-			el.addEventListener('mousedown', onChangeTab);
+		root.querySelectorAll('[data-party-tab]').forEach(button => {
+			button.addEventListener('click', () => {
+				if (_preferences.friend !== (button.dataset.partyTab === 'friend')) {
+					onChangeTab();
+				}
+			});
 		});
 
 		const removeBtn = root.querySelector('.remove');
-		if (removeBtn) removeBtn.addEventListener('mousedown', onRequestRemoveSelection);
+		if (removeBtn) removeBtn.addEventListener('click', onRequestRemoveSelection);
 
 		const pmBtn = root.querySelector('.privatemessage');
-		if (pmBtn) pmBtn.addEventListener('mousedown', onRequestPrivateMessage);
+		if (pmBtn) pmBtn.addEventListener('click', onRequestPrivateMessage);
 
 		const leaveBtn = root.querySelector('.leave');
-		if (leaveBtn) leaveBtn.addEventListener('mousedown', onRequestLeaveParty);
+		if (leaveBtn) leaveBtn.addEventListener('click', onRequestLeaveParty);
 
 		const resizeBtn = root.querySelector('.resize');
 		if (resizeBtn) resizeBtn.addEventListener('mousedown', onResize);
 
 		const mailBtn = root.querySelector('.mail');
-		if (mailBtn) mailBtn.addEventListener('mousedown', onOpenMailCreationWindow);
+		if (mailBtn) mailBtn.addEventListener('click', onOpenMailCreationWindow);
 
 		const createBtn = root.querySelector('.party.create');
-		if (createBtn) createBtn.addEventListener('mousedown', onOpenPartyCreationWindow);
+		if (createBtn) createBtn.addEventListener('click', onOpenPartyCreationWindow);
 
 		const addBtn = root.querySelector('.party.add');
-		if (addBtn) addBtn.addEventListener('mousedown', onOpenPartyInviteWindow);
+		if (addBtn) addBtn.addEventListener('click', onOpenPartyInviteWindow);
 
 		const infoBtn = root.querySelector('.info');
-		if (infoBtn) infoBtn.addEventListener('mousedown', onOpenPartyOptionWindow);
+		if (infoBtn) infoBtn.addEventListener('click', onOpenPartyOptionWindow);
 
 		if (renewalParty) {
 			const sortBtn = root.querySelector('.party.sort');
-			if (sortBtn) sortBtn.addEventListener('mousedown', sortDetachedMembers);
+			if (sortBtn) sortBtn.addEventListener('click', sortDetachedMembers);
 		}
 
 		// Context menu and selection on nodes
@@ -255,6 +251,7 @@ export function createPartyFriends(config) {
 		}
 
 		this.draggable('.titlebar');
+		keepPanelInViewport(this._host, _isVisible);
 
 		if (renewalParty) {
 			// Save external window position when dragging ends
@@ -312,15 +309,13 @@ export function createPartyFriends(config) {
 
 		this.resize(_preferences.width, _preferences.height);
 
-		this._host.style.top = `${Math.min(Math.max(0, _preferences.y), Renderer.height - (this._host.offsetHeight || 0))}px`;
-		this._host.style.left = `${Math.min(Math.max(0, _preferences.x), Renderer.width - (this._host.offsetWidth || 0))}px`;
-
-		if (renewalParty) {
-			// Load footer background
-			Client.loadFile(DB.INTERFACE_PATH + 'renewalparty/bg_partymember.bmp', function (url) {
-				const countBox = root.querySelector('.count-box');
-				if (countBox) countBox.style.backgroundImage = `url(${url})`;
-			});
+		centerPanel(this._host);
+		const rect = this._host.getBoundingClientRect();
+		if (Number.isFinite(_preferences.y)) {
+			this._host.style.top = `${Math.max(0, Math.min(_preferences.y, window.innerHeight - rect.height))}px`;
+		}
+		if (Number.isFinite(_preferences.x)) {
+			this._host.style.left = `${Math.max(0, Math.min(_preferences.x, window.innerWidth - rect.width))}px`;
 		}
 
 		if (!_preferences.show) {
@@ -762,12 +757,10 @@ export function createPartyFriends(config) {
 			const hasLife = !!(player.life && player.life.display);
 			const barVisibility = hasLife ? 'visible' : 'hidden';
 
-			const memberColor = isOnline ? player.color || '#333' : '#848ca5';
-
 			const html =
 				`<div class="node${role === 0 ? ' leader' : ''}${isOnline ? ' online' : ''}${isDetached ? ' detached' : ''}"` +
-				` style="background-color: ${isDetached ? '#deefff' : 'white'};"` +
 				` data-aid="${player.AID}"` +
+				` style="--party-member-color: ${isOnline ? color : 'transparent'};"` +
 				` data-tooltip="${isOnline ? _escapeHTML(nameTooltip) : ''}"` +
 				`>` +
 				`<div class="job-icon-container" data-tooltip="${_escapeHTML(jobName)}">` +
@@ -777,8 +770,8 @@ export function createPartyFriends(config) {
 				`<div class="info-container">` +
 				`<div class="row1">` +
 				`<span class="level">Lv. ${level}</span>` +
-				`<span class="name" style="color: ${memberColor};">${_escapeHTML(player.characterName)}</span>` +
-				`<span class="map" style="color: ${memberColor};">(${_escapeHTML(mapDisplay)})</span>` +
+				`<span class="name">${_escapeHTML(player.characterName)}</span>` +
+				`<span class="map">(${_escapeHTML(mapDisplay)})</span>` +
 				`</div>` +
 				`<div class="row2">` +
 				`<div class="hp-bar-container" style="visibility:${barVisibility}">` +
@@ -1192,11 +1185,8 @@ export function createPartyFriends(config) {
 		_preferences.height = height;
 		_preferences.save();
 
-		const content = root.querySelector('.content');
-		if (content) {
-			content.style.width = `${width * 20}px`;
-			content.style.height = `${height * 20}px`;
-		}
+		this._host.style.setProperty('--party-width', `${440 + (width - 12) * 40}px`);
+		root.querySelector('#PartyFriends').style.setProperty('--party-list-height', `${height * 41}px`);
 	};
 
 	/**
@@ -1605,44 +1595,25 @@ export function createPartyFriends(config) {
 	/**
 	 * Resizing UI
 	 */
-	function onResize() {
-		const host = Component._host;
-		const top = host.offsetTop;
-		const left = host.offsetLeft;
-		let lastWidth = 0;
-		let lastHeight = 0;
-
-		function resizing() {
-			const extraX = -20;
-			const extraY = 25 + 21;
-
-			let w = Math.floor((Mouse.screen.x - left - extraX) / 20);
-			let h = Math.floor((Mouse.screen.y - top - extraY) / 20);
-
-			// Maximum and minimum window size
-			w = Math.min(Math.max(w, 12), 13);
-			h = Math.min(Math.max(h, 6), 12);
-
-			if (w === lastWidth && h === lastHeight) {
-				return;
-			}
-
-			Component.resize(w, h);
-			lastWidth = w;
-			lastHeight = h;
+	function onResize(event) {
+		if (event.button !== 0) {
+			return;
 		}
 
-		// Start resizing
-		const _Interval = setInterval(resizing, 30);
-
-		// Stop resizing on left click
-		const onMouseUp = event => {
-			if (event.which === 1) {
-				clearInterval(_Interval);
-				window.removeEventListener('mouseup', onMouseUp);
+		const startX = event.clientX;
+		const startY = event.clientY;
+		const { width, height } = _preferences;
+		const resize = move => {
+			const nextWidth = Math.round((move.clientX - startX) / 40) + width;
+			const nextHeight = Math.round((move.clientY - startY) / 41) + height;
+			const w = Math.min(13, Math.max(12, nextWidth));
+			const h = Math.min(12, Math.max(6, nextHeight));
+			if (w !== _preferences.width || h !== _preferences.height) {
+				Component.resize(w, h);
 			}
 		};
-		window.addEventListener('mouseup', onMouseUp);
+		window.addEventListener('mousemove', resize);
+		window.addEventListener('mouseup', () => window.removeEventListener('mousemove', resize), { once: true });
 	}
 
 	/**
@@ -1681,6 +1652,11 @@ export function createPartyFriends(config) {
 
 		_preferences.friend = !_preferences.friend;
 		_preferences.save();
+
+		for (const button of root.querySelectorAll('[data-party-tab]')) {
+			button.setAttribute('aria-pressed', String(_preferences.friend === (button.dataset.partyTab === 'friend')));
+		}
+		root.querySelector('.content').scrollTop = 0;
 
 		// Show/hide elements based on tab
 		const friendEls = root.querySelectorAll('.friend');
@@ -1747,13 +1723,14 @@ export function createPartyFriends(config) {
 		const text = _preferences.friend ? DB.getMessage(356) : DB.getMessage(363);
 
 		// Are you sure that you want to delete/expel ?
-		UIManager.showPromptBox(text, 'ok', 'cancel', () => {
+		const prompt = UIManager.showPromptBox(text, 'ok', 'cancel', () => {
 			if (_preferences.friend) {
 				Component.onRemoveFriend(_index);
 			} else {
 				Component.onExpelMember(_party[_index].AID, _party[_index].characterName);
 			}
 		});
+		raisePartyChild(prompt);
 	}
 
 	/**
@@ -1768,12 +1745,12 @@ export function createPartyFriends(config) {
 		const name = _preferences.friend ? _friends[_index].Name : _party[_index].characterName;
 
 		if (renewalParty) {
-			WhisperBox.show(name);
+			raisePartyChild(WhisperBox.show(name));
 			return;
 		}
 
 		if (PACKETVER.value >= 20090617) {
-			WhisperBox.show(name);
+			raisePartyChild(WhisperBox.show(name));
 			return;
 		}
 
@@ -1819,6 +1796,7 @@ export function createPartyFriends(config) {
 
 		ContextMenu.remove();
 		ContextMenu.append();
+		raisePartyChild(ContextMenu);
 
 		if (_preferences.friend) {
 			ContextMenu.addElement(DB.getMessage(360), onRequestPrivateMessage);
@@ -1878,6 +1856,7 @@ export function createPartyFriends(config) {
 
 		ContextMenu.remove();
 		ContextMenu.append();
+		raisePartyChild(ContextMenu);
 
 		if (_preferences.friend) {
 			const friend = _friends[_index];
@@ -1935,9 +1914,9 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		UIManager.showPromptBox(DB.getMessage(357), 'ok', 'cancel', () => {
+		raisePartyChild(UIManager.showPromptBox(DB.getMessage(357), 'ok', 'cancel', () => {
 			Component.onRequestLeave();
-		});
+		}));
 	}
 
 	/**
@@ -1948,9 +1927,9 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		UIManager.showPromptBox(DB.getMessage(1532), 'ok', 'cancel', () => {
+		raisePartyChild(UIManager.showPromptBox(DB.getMessage(1532), 'ok', 'cancel', () => {
 			Component.onRequestChangeLeader(_party[_index].AID);
-		});
+		}));
 	}
 
 	/**
@@ -2114,7 +2093,17 @@ export function createPartyFriends(config) {
 			} else {
 				Mail.append();
 			}
+			raisePartyChild(Mail);
 		}
+	}
+
+	function raisePartyChild(child) {
+		if (!child?._host?.isConnected || child.stackLayer > RPG_WINDOW_LAYER) {
+			return;
+		}
+		const layer = child.stackLayer;
+		child.setStackLayer(RPG_WINDOW_LAYER + 100);
+		child._host.addEventListener('x_remove', () => child.setStackLayer(layer), { once: true });
 	}
 
 	Component.mouseMode = GUIComponent.MouseMode.STOP;
