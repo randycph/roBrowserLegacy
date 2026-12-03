@@ -372,6 +372,10 @@ export function bindQuestPanel(root, actions) {
 		renderList();
 	});
 
+	const backdrop = root.querySelector('.quest-backdrop');
+	for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click']) {
+		backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+	}
 	root.querySelector('.close').addEventListener('click', actions.close);
 	root.addEventListener('wheel', event => event.stopPropagation());
 	go.addEventListener('click', () => {
