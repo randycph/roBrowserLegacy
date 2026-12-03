@@ -33,6 +33,7 @@ import cssText from './Guild.css?raw';
 import WinStats from 'UI/Components/WinStats/WinStats.js';
 import Configs from 'Core/Configs.js';
 import UIPreferences from 'Preferences/UI.js';
+import { centerPanel, keepPanelInViewport, RPG_WINDOW_LAYER } from '../RpgPanel.js';
 
 /**
  * Access mask not received yet, which is the client's own sentinel for it
@@ -80,7 +81,22 @@ const AccessTypeBit = {
  * Create Component
  */
 const Guild = new GUIComponent('Guild', cssText);
+Guild.setStackLayer(RPG_WINDOW_LAYER);
 Guild.render = () => htmlText;
+
+function isGuildVisible() {
+	return Guild._host?.isConnected && Guild._host.style.display !== 'none';
+}
+
+function raiseGuildChild(child) {
+	const layer = child.stackLayer ?? 0;
+	if (!isGuildVisible() || !child._host?.isConnected || layer > RPG_WINDOW_LAYER) {
+		return;
+	}
+
+	child.setStackLayer(RPG_WINDOW_LAYER + 100);
+	child._host.addEventListener('x_remove', () => child.setStackLayer(layer), { once: true });
+}
 
 /**
  * View templates (stored as DOM nodes)
@@ -509,6 +525,10 @@ function _escapeHTML(text) {
  */
 Guild.init = function init() {
 	const root = _root(this);
+	const backdrop = root.querySelector('.guild-backdrop');
+	for (const type of ['mousedown', 'mouseup', 'click', 'touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+		backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+	}
 
 	// Extract templates
 	_memberViewTemplate = root.querySelector('.MemberView');
@@ -616,6 +636,7 @@ Guild.init = function init() {
 
 				ContextMenu.remove();
 				ContextMenu.append();
+				raiseGuildChild(ContextMenu);
 				ContextMenu.addElement(DB.getMessage(351), () => {
 					Guild.onRequestDeleteRelation(guildId, relation);
 				});
@@ -655,6 +676,7 @@ Guild.init = function init() {
 
 			ContextMenu.remove();
 			ContextMenu.append();
+			raiseGuildChild(ContextMenu);
 
 			ContextMenu.addElement(DB.getMessage(129), () => {
 				Guild.onRequestMemberInfo(member.AID);
@@ -663,6 +685,7 @@ Guild.init = function init() {
 			if (isSelf && !Session.isGuildMaster) {
 				ContextMenu.addElement(DB.getMessage(508), () => {
 					InputBox.append();
+					raiseGuildChild(InputBox);
 					InputBox.setType('text');
 					const textEl = (_root(InputBox) || InputBox.ui?.[0])?.querySelector?.('.text');
 					if (textEl) {
@@ -690,15 +713,17 @@ Guild.init = function init() {
 						.replace('%s', member.CharName || DB.getMessage(581, 'Nameless'))
 						.replace('%s', grade && grade.posName ? grade.posName : '');
 
-					UIManager.showPromptBox(text, 'ok', 'cancel', () => {
+					const prompt = UIManager.showPromptBox(text, 'ok', 'cancel', () => {
 						Guild.onChangeMemberPosRequest([{ AID: member.AID, GID: member.GID, positionID: 0 }]);
 					});
+					raiseGuildChild(prompt);
 				});
 			}
 
 			if (Session.guildPermission & 0x10 && !isSelf) {
 				ContextMenu.addElement(DB.getMessage(509), () => {
 					InputBox.append();
+					raiseGuildChild(InputBox);
 					InputBox.setType('text');
 					const textEl = (_root(InputBox) || InputBox.ui?.[0])?.querySelector?.('.text');
 					if (textEl) {
@@ -857,6 +882,7 @@ Guild.init = function init() {
 	}
 
 	this.draggable('.titlebar');
+	keepPanelInViewport(this._host, isGuildVisible);
 	this.ui.hide();
 
 	renderTendency(0, 0);
@@ -919,6 +945,7 @@ Guild.reset = function reset() {
 	// the tab order cannot drift apart.
 	for (const btn of root.querySelectorAll('.tabs button')) {
 		btn.classList.remove('active');
+		btn.setAttribute('aria-pressed', 'false');
 	}
 	updateTabAccess(root);
 	for (const content of root.querySelectorAll('.content')) {
@@ -938,7 +965,7 @@ Guild.toggle = function onToggle() {
 		return;
 	}
 
-	if (this.ui.is(':visible')) {
+	if (isGuildVisible()) {
 		this.hide();
 		if (_btnLevelUp && _btnLevelUp.parentNode) {
 			_btnLevelUp.remove();
@@ -949,7 +976,7 @@ Guild.toggle = function onToggle() {
 };
 
 Guild.onKeyDown = function onKeyDown(event) {
-	if ((event.which === KEYS.ESCAPE || event.key === 'Escape') && this.ui.is(':visible')) {
+	if ((event.which === KEYS.ESCAPE || event.key === 'Escape') && isGuildVisible()) {
 		this.toggle();
 	}
 };
@@ -957,11 +984,12 @@ Guild.onKeyDown = function onKeyDown(event) {
 Guild.show = function show() {
 	this.focus();
 
-	if (this.ui.is(':visible')) {
+	if (isGuildVisible()) {
 		return;
 	}
 
 	this.ui.show();
+	centerPanel(this._host);
 	const root = _root(this);
 
 	updateInfoOptions(root);
@@ -983,6 +1011,7 @@ Guild.show = function show() {
 
 Guild.hide = function hide() {
 	this.ui.hide();
+	this._host.classList.remove('guild-dragging');
 	Renderer.stop(renderMemberFaces);
 
 	// Closing the window drops the unsent edits. onRemove is the engine's
@@ -1089,7 +1118,7 @@ function submitEmblem(file) {
 		if (isEmblem(data)) {
 			Guild.onSendEmblem(data);
 		} else {
-			UIManager.showMessageBox(DB.getMessage(3587, 'This file cannot be registered.'), 'ok');
+			raiseGuildChild(UIManager.showMessageBox(DB.getMessage(3587, 'This file cannot be registered.'), 'ok'));
 		}
 	};
 	reader.readAsArrayBuffer(file);
@@ -1872,6 +1901,19 @@ Guild.useSkill = function useSkill(skill, level) {
 	if (skill.type & SkillTargetSelection.TYPE.TARGET) {
 		SkillTargetSelection.append();
 		SkillTargetSelection.set(skill, skill.type);
+		if (
+			isGuildVisible() &&
+			SkillTargetSelection._host.isConnected &&
+			!this._host.classList.contains('guild-targeting')
+		) {
+			// Keep the Guild open while letting the map receive the target click.
+			this._host.classList.add('guild-targeting');
+			SkillTargetSelection._host.addEventListener(
+				'x_remove',
+				() => this._host.classList.remove('guild-targeting'),
+				{ once: true }
+			);
+		}
 	}
 };
 
@@ -1962,6 +2004,7 @@ function onRequestSkillInfo() {
 	}
 
 	SkillDescription.append();
+	raiseGuildChild(SkillDescription);
 	SkillDescription.setSkill(skill.SKID);
 }
 
@@ -1987,6 +2030,7 @@ function onSkillDragStart(event) {
 	img.src = this.querySelector('.icon img')?.src || '';
 
 	event.dataTransfer.setDragImage(img, 12, 12);
+	Guild._host.classList.add('guild-dragging');
 	event.dataTransfer.setData(
 		'Text',
 		JSON.stringify(
@@ -2000,6 +2044,7 @@ function onSkillDragStart(event) {
 }
 
 function onSkillDragEnd() {
+	Guild._host.classList.remove('guild-dragging');
 	delete window._OBJ_DRAG_;
 }
 
@@ -2244,6 +2289,7 @@ function onChangeTab(event) {
 
 	for (const btn of root.querySelectorAll('.tabs button')) {
 		btn.classList.remove('active');
+		btn.setAttribute('aria-pressed', 'false');
 	}
 	for (const content of root.querySelectorAll('.content')) {
 		content.style.display = 'none';
@@ -2270,6 +2316,7 @@ function onChangeTab(event) {
 	}
 
 	this.classList.add('active');
+	this.setAttribute('aria-pressed', 'true');
 
 	return false;
 }
@@ -2654,13 +2701,7 @@ function updateMemberSort(root, activeTab) {
 	const offered = _config().memberListSort === 'checkbox';
 	box.style.display = offered && activeTab === 'members' ? 'block' : 'none';
 
-	// Repainted on every visit rather than once at bind: the checkbox images
-	// are preloaded asynchronously and may not have arrived the first time.
-	const btn = box.querySelector('ui-button');
-	const uri = UIPreferences.guildMemberListSorted ? _checkbox_on : _checkbox_off;
-	if (btn && uri) {
-		btn.style.backgroundImage = `url(${uri})`;
-	}
+	box.setAttribute('aria-pressed', String(!!UIPreferences.guildMemberListSorted));
 
 	if (!box.dataset.bound) {
 		box.dataset.bound = '1';
@@ -2691,9 +2732,11 @@ Guild.promptDisbandGuild = function promptDisbandGuild() {
 	// @see docs/reference/guild/create-disband-dialogs.md
 	const warning = DB.getMessage(2564, 'If you are using a guild storage, all items inside it will disappear.');
 
-	UIManager.showMessageBox(warning, 'ok', () => {
+	const prompt = UIManager.showMessageBox(warning, 'ok', () => {
 		GuildCompanion.openDisband();
+		raiseGuildChild(GuildCompanion);
 	});
+	raiseGuildChild(prompt);
 };
 
 Guild.onGuildInfoRequest = function () {};

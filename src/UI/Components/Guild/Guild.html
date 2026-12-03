@@ -1,69 +1,69 @@
-<div id="Guild">
-	<div class="titlebar">
-		<ui-image src="basic_interface/titlebar_mid.bmp"></ui-image>
-		<div class="right">
-			<ui-button
-				class="base close"
-				bg="basic_interface/sys_close_off.bmp"
-				hover="basic_interface/sys_close_on.bmp"
-			></ui-button>
-		</div>
-		<div class="clear"></div>
-	</div>
+<div class="guild-backdrop" aria-hidden="true"></div>
+<div id="Guild" role="dialog" aria-modal="true" aria-labelledby="guild-heading">
+	<header class="titlebar popup-heading">
+		<h2 class="popup-title" id="guild-heading">Guild</h2>
+		<button class="close" type="button" aria-label="Close Guild">×</button>
+	</header>
 
-	<div class="tabs">
-		<!--
-		--><button data-flag="0" class="info"><ui-text msg="340">Guild Info</ui-text></button><!--
-		--><button data-flag="1" class="members"><ui-text msg="341">Guildsmen Info</ui-text></button><!--
-		--><button data-flag="2" class="positions"><ui-text msg="342">Position</ui-text></button><!--
-		--><button data-flag="3" class="skills"><ui-text msg="343">Guild Skill</ui-text></button><!--
-		--><button data-flag="4" class="history"><ui-text msg="344">Expel History</ui-text></button><!--
-		--><button data-flag="6" class="notice"><ui-text msg="345">Guild Notice</ui-text></button>
-	</div>
+	<nav class="tabs" aria-label="Guild sections">
+		<button type="button" aria-pressed="false" data-flag="0" class="info"><ui-text msg="340">Guild Info</ui-text></button>
+		<button type="button" aria-pressed="false" data-flag="1" class="members"><ui-text msg="341">Guildsmen Info</ui-text></button>
+		<button type="button" aria-pressed="false" data-flag="2" class="positions"><ui-text msg="342">Position</ui-text></button>
+		<button type="button" aria-pressed="false" data-flag="3" class="skills"><ui-text msg="343">Guild Skill</ui-text></button>
+		<button type="button" aria-pressed="false" data-flag="4" class="history"><ui-text msg="344">Expel History</ui-text></button>
+		<button type="button" aria-pressed="false" data-flag="6" class="notice"><ui-text msg="345">Guild Notice</ui-text></button>
+	</nav>
 
 	<div class="panel">
-		<!-- INFO TAB -->
-		<div class="content info">
-			<div class="name"><ui-text msg="328">Guild Name</ui-text> : <span class="value"></span></div>
-			<div class="level"><ui-text msg="329">Guild lvl</ui-text> : <span class="value"></span></div>
-			<div class="master"><ui-text msg="330">Guild Master</ui-text> : <span class="value"></span></div>
-			<div class="members">
-				<ui-text msg="331">Guildsmen</ui-text> : <span class="numMember">0</span> /
-				<span class="maxMember">0</span>
-				<span class="online-icon" data-background="basic_interface/grp_online.bmp"></span>
-				<span class="online"></span>
+		<div class="content info" data-native-scrollbar>
+			<div class="guild-overview">
+				<div class="guild-facts">
+					<div class="name"><ui-text msg="328">Guild Name</ui-text><span class="value"></span></div>
+					<div class="level"><ui-text msg="329">Guild lvl</ui-text><span class="value"></span></div>
+					<div class="master"><ui-text msg="330">Guild Master</ui-text><span class="value"></span></div>
+					<div class="members">
+						<ui-text msg="331">Guildsmen</ui-text>
+						<span>
+							<span class="numMember">0</span> / <span class="maxMember">0</span>
+							<span class="online-icon" data-background="basic_interface/grp_online.bmp"></span>
+							<span class="online"></span>
+						</span>
+					</div>
+					<div class="avglevel"><ui-text msg="332">Avg.lvl of Guildsmen</ui-text><span class="value"></span></div>
+					<div class="territory"><ui-text msg="333">Territory</ui-text><span class="value"></span></div>
+					<div class="exp"><ui-text msg="335">EXP</ui-text><span class="value"></span></div>
+					<div class="tax"><ui-text msg="337">Tax Point</ui-text><span class="value">0</span></div>
+					<div class="tendency">
+						<div class="title"><ui-text msg="334">Tendency</ui-text></div>
+						<div class="righteous">R</div>
+						<div class="wiked">W</div>
+						<div class="vulgar">V</div>
+						<div class="famed">F</div>
+						<canvas width="90" height="90"></canvas>
+					</div>
+				</div>
+				<div class="guild-relations">
+					<section class="guild-emblem">
+						<h3 class="emblem"><ui-text msg="336">Emblem</ui-text></h3>
+						<div class="emblem_container">
+							<label class="emblem_pick"><input type="file" accept=".bmp,.gif,image/bmp,image/gif" /></label>
+						</div>
+						<button class="emblem_edit" type="button" aria-label="Edit guild emblem">Edit</button>
+					</section>
+					<section>
+						<h3 class="ally"><ui-text msg="338">Alliance</ui-text></h3>
+						<div class="ally_list"></div>
+					</section>
+					<section>
+						<h3 class="hostile"><ui-text msg="339">Antagonist</ui-text></h3>
+						<div class="hostile_list"></div>
+					</section>
+				</div>
 			</div>
-			<div class="avglevel"><ui-text msg="332">Avg.lvl of Guildsmen</ui-text> : <span class="value"></span></div>
-			<div class="territory"><ui-text msg="333">Territory</ui-text> : <span class="value"></span></div>
-			<div class="tendency">
-				<!-- Label only, with no value and no separator. The chart is the
-				     value. See docs/reference/guild/info-tab-legacy.md -->
-				<div class="title"><ui-text msg="334">Tendency</ui-text></div>
-				<div class="righteous">R</div>
-				<div class="wiked">W</div>
-				<div class="vulgar">V</div>
-				<div class="famed">F</div>
-				<canvas width="90" height="90"></canvas>
-			</div>
-			<div class="exp"><ui-text msg="335">EXP</ui-text> : <span class="value"></span></div>
-			<div class="emblem"><ui-text msg="336">Emblem</ui-text></div>
-			<!-- The emblem is the picker: one file input, opened by clicking the
-			     emblem, by the Edit button or by a drop.
-			     See docs/reference/guild/emblem-picker.md -->
-			<div class="emblem_container">
-				<label class="emblem_pick"><input type="file" accept=".bmp,.gif,image/bmp,image/gif" /></label>
-			</div>
-			<ui-button class="emblem_edit" bg="btn_edit.bmp" hover="btn_edit_a.bmp" down="btn_edit_b.bmp"></ui-button>
-
-			<div class="tax"><ui-text msg="337">Tax Point</ui-text> : <span class="value">0</span></div>
-			<div class="ally"><ui-text msg="338">Alliance</ui-text></div>
-			<div class="ally_list"></div>
-			<div class="hostile"><ui-text msg="339">Antagonist</ui-text></div>
-			<div class="hostile_list"></div>
 		</div>
 
 		<!-- MEMBERS TAB -->
-		<div class="content members">
+		<div class="content members" data-native-scrollbar tabindex="0" role="region" aria-label="Guild members">
 			<table>
 				<thead>
 					<tr>
@@ -95,7 +95,7 @@
 		</div>
 
 		<!-- POSITIONS TAB -->
-		<div class="content positions">
+		<div class="content positions" data-native-scrollbar tabindex="0" role="region" aria-label="Guild positions">
 			<table>
 				<thead>
 					<tr>
@@ -129,20 +129,14 @@
 		</div>
 
 		<!-- SKILLS TAB -->
-		<div class="content skills">
+		<div class="content skills" data-native-scrollbar tabindex="0" role="region" aria-label="Guild skills">
 			<div class="skill_list">
-				<!-- Just to get reference, will be removed -->
-				<ui-button
-					class="btn levelup"
-					bg="basic_interface/skill_up_a.bmp"
-					hover="basic_interface/skill_up_b.bmp"
-					down="basic_interface/skill_up_c.bmp"
-				></ui-button>
+				<button class="btn levelup" type="button" aria-label="Level up skill">+</button>
 			</div>
 		</div>
 
 		<!-- HISTORY BAN TAB -->
-		<div class="content history">
+		<div class="content history" data-native-scrollbar tabindex="0" role="region" aria-label="Expulsion history">
 			<table>
 				<thead>
 					<tr>
@@ -160,32 +154,23 @@
 		</div>
 
 		<!-- NOTICE TAB -->
-		<div class="content notice">
+		<div class="content notice" data-native-scrollbar tabindex="0" role="region" aria-label="Guild notice">
 			<div class="subjectTitle"><ui-text msg="515">Title</ui-text></div>
-			<input type="text" class="subject" />
+			<input type="text" class="subject" aria-label="Title" />
 
 			<div class="noticeTitle"><ui-text msg="516">Contents</ui-text></div>
-			<textarea class="notice"></textarea>
+			<textarea class="notice" aria-label="Contents" data-native-scrollbar></textarea>
 		</div>
 	</div>
 
 	<div class="footer">
-		<ui-image src="basic_interface/btnbar_mid2.bmp"></ui-image>
-		<ui-button
-			class="btn_disband"
-			bg="btn_disband.bmp"
-			hover="btn_disband_a.bmp"
-			down="btn_disband_b.bmp"
-		></ui-button>
-		<ui-button class="btn_ok" bg="btn_ok.bmp" hover="btn_ok_a.bmp" down="btn_ok_b.bmp"></ui-button>
+		<button class="btn_disband" type="button">Disband</button>
+		<button class="btn_ok" type="button">Apply</button>
 		<div class="text skpoints">Skill Points: <span class="skpoints_count">0</span></div>
-		<div class="sortlogin">
-			<ui-button bg="checkbox_1.bmp"></ui-button><ui-text msg="2864">Show guild member login status</ui-text>
-		</div>
-		<!-- The client draws btn_close beside this one at x=92. It is left out on
-		     purpose, not missing: it carries the same command id as the titlebar's
-		     close button, so it is a duplicate. See Guild.js. -->
-		<ui-button class="btn btn_use" bg="btn_use.bmp" hover="btn_use_a.bmp" down="btn_use_b.bmp"></ui-button>
+		<button class="sortlogin" type="button" aria-pressed="false">
+			<ui-text msg="2864">Show guild member login status</ui-text>
+		</button>
+		<button class="btn btn_use" type="button">Use Skill</button>
 	</div>
 
 	<!-- The whole window becomes the drop target while a file is dragged over
