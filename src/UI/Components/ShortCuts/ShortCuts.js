@@ -47,6 +47,24 @@ const _MACRO_INIT = Preferences.get(
 	1.0
 );
 
+ShortCuts.getMacroText = function getMacroText(index) {
+	return _MACRO_INIT[`Num_${index}`] || '';
+};
+
+ShortCuts.setMacroText = function setMacroText(index, value) {
+	if (!Number.isInteger(index) || index < 0 || index > 9) {
+		return false;
+	}
+	const text = String(value);
+	_MACRO_INIT[`Num_${index}`] = text;
+	_MACRO_INIT.save();
+	const input = this.getRoot()?.querySelector(`#macro_${index}`);
+	if (input && input.value !== text) {
+		input.value = text;
+	}
+	return true;
+};
+
 // Fixed, can't change them
 const _FLAG_INIT = {
 	Num_1: 13, //ET_FLAG
@@ -418,8 +436,7 @@ function addValuesAlt() {
 	root.querySelectorAll('.macro input').forEach(input => {
 		input.addEventListener('blur', () => {
 			const index = input.id.split('macro_')[1];
-			_MACRO_INIT[`Num_${index}`] = input.value;
-			_MACRO_INIT.save();
+			ShortCuts.setMacroText(Number(index), input.value);
 		});
 	});
 }

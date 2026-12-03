@@ -1,38 +1,32 @@
-<div id="Escape" class="options-window">
+<div class="options-backdrop" aria-hidden="true"></div>
+<div id="Escape" class="options-window" role="dialog" aria-modal="true" aria-labelledby="options-title">
 	<header class="popup-heading">
-		<img class="header-icon" src="/src/UI/Components/popup-icons/game-options.png" alt="">
-		<h2 class="popup-title">Game Options</h2>
-		<button class="close" type="button" aria-label="Close Game Options">&times;</button>
+		<h2 class="popup-title" id="options-title">Game Options</h2>
+		<button class="close" type="button" aria-label="Close Game Options">×</button>
 	</header>
 
 	<div class="container">
-		<button
-			class="resurection"
-			data-background="esc_05a.bmp"
-			data-hover="esc_05b.bmp"
-			data-down="esc_05c.bmp"
-		></button>
-		<button
-			class="savepoint"
-			data-background="esc_04a.bmp"
-			data-hover="esc_04b.bmp"
-			data-down="esc_04c.bmp"
-		></button>
-		<button
-			class="charselect"
-			data-background="esc_01a.bmp"
-			data-hover="esc_01b.bmp"
-			data-down="esc_01c.bmp"
-		></button>
-		<button
-			class="graphics"
-			data-background="esc_06a.bmp"
-			data-hover="esc_06b.bmp"
-			data-down="esc_06c.bmp"
-		></button>
-		<button class="sound" data-background="esc_07a.bmp" data-hover="esc_07b.bmp" data-down="esc_07c.bmp"></button>
-		<button class="hotkey" data-background="esc_08a.bmp" data-hover="esc_08b.bmp" data-down="esc_08c.bmp"></button>
-		<button class="exit" data-background="esc_03a.bmp" data-hover="esc_03b.bmp" data-down="esc_03c.bmp"></button>
-		<button class="cancel" data-background="esc_02a.bmp" data-hover="esc_02b.bmp" data-down="esc_02c.bmp"></button>
+		<button class="resurection option-row" type="button"><span class="option-icon" aria-hidden="true">✚</span><span>Resurrect</span><span class="arrow" aria-hidden="true">›</span></button>
+		<button class="savepoint option-row" type="button"><span class="option-icon" aria-hidden="true">⌂</span><span>Return to Save Point</span><span class="arrow" aria-hidden="true">›</span></button>
+		<button class="charselect option-row" type="button"><svg class="option-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8z"/></svg><span>Character Select</span><span class="arrow" aria-hidden="true">›</span></button>
+		<button class="settings option-row" type="button" aria-expanded="false" aria-controls="options-settings"><svg class="option-icon gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.5 2.1.9 2.3-1.3 2.8 2.8-1.3 2.3.9 2.1 2.5.6v4l-2.5.6-.9 2.1 1.3 2.3-2.8 2.8-2.3-1.3-2.1.9L14 24h-4l-.6-2.5-2.1-.9L5 21.9l-2.8-2.8 1.3-2.3-.9-2.1L0 16v-4l2.6-.6.9-2.1-1.3-2.3L5 4.2l2.3 1.3 2.1-.9z"/><circle cx="12" cy="14" r="3" fill="#e5edff"/></svg><span>Settings</span><span class="arrow" aria-hidden="true">›</span></button>
+		<button class="exit option-row" type="button"><svg class="option-icon monitor-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M12 17v3 M8 20h8"/></svg><span>Exit to Windows</span><span class="arrow" aria-hidden="true">›</span></button>
+		<button class="cancel return-button" type="button">Return to Game</button>
 	</div>
+	<section id="options-settings" class="settings-screen" hidden aria-label="Settings">
+		<nav class="settings-navigation" aria-label="Settings sections">
+			<button type="button" data-settings-tab="graphics">Graphics</button>
+			<button type="button" data-settings-tab="sound">Sound</button>
+			<button type="button" data-settings-tab="hotkeys">Hotkeys</button>
+			<button type="button" data-settings-tab="macros">Macros</button>
+		</nav>
+		<div class="settings-content">
+			<div class="settings-macro-editor" hidden>
+				<h3>Macro Messages</h3>
+				<p>Changes save when you leave a field.</p>
+				<div class="settings-macro-fields"></div>
+			</div>
+		</div>
+		<div class="settings-footer"><button class="settings-back" type="button">Back</button><button class="settings-done" type="button">Done</button></div>
+	</section>
 </div>

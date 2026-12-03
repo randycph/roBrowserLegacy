@@ -1,46 +1,267 @@
 :host {
-	width: min(280px, calc(100vw - 16px));
-	height: auto;
-	top: 200px;
-	left: 200px;
+	width: min(410px, calc(100vw - 16px));
+}
+
+:host(.settings-open) {
+	width: min(435px, calc(100vw - 16px));
+}
+
+.options-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background: #0c173338;
+	touch-action: none;
+}
+
+.game-window-backdrop ~ .options-backdrop {
+	display: none;
 }
 
 #Escape {
-	width: 100%;
-	height: auto;
+	--option-ink: #152b52;
+	--option-border: #b7c9e7;
+	--option-raised: #e6edf9;
+	--option-blue: #497bb9;
+	display: flex;
+	flex-direction: column;
 	box-sizing: border-box;
+	max-height: calc(100dvh - 16px);
 	overflow: hidden;
-	border: 2px solid #d8e7ff;
-	border-radius: 20px;
-	background: linear-gradient(145deg, #f7fbff, #dce8ff);
-	box-shadow: 0 5px 16px #172f5870, inset 0 1px 2px white;
+	border: 1px solid var(--option-border);
+	border-radius: 16px;
+	background: #eef3fc;
+	box-shadow: 0 3px 10px #21365c38;
+	color: var(--option-ink);
+	font: 600 clamp(12px, min(1.3vw, 3.5dvh), 15px)/1.25 Arial, Helvetica, sans-serif;
+}
+
+#Escape [hidden] {
+	display: none !important;
+}
+
+#Escape .popup-heading {
+	box-sizing: border-box;
+	min-height: clamp(40px, 8dvh, 57px);
+	padding: 4px 9px 4px 15px;
+	border-bottom: 1px solid var(--option-border);
+	background: #c3d4ef;
+}
+
+#Escape .popup-title {
+	color: var(--option-ink);
+	font-size: clamp(16px, 4dvh, 24px);
+	letter-spacing: normal;
+}
+
+#Escape .popup-heading .close {
+	display: grid;
+	place-items: center;
+	width: clamp(27px, 7dvh, 40px);
+	height: clamp(27px, 7dvh, 40px);
+	border: 1px solid var(--option-border);
+	border-radius: 10px;
+	background: #f0f6ff;
+	box-shadow: none;
+	color: #284972;
+	font: 700 clamp(22px, 5.6dvh, 34px)/1 Arial, sans-serif;
+}
+
+#Escape .container,
+.settings-screen {
+	flex: 1;
+	min-height: 0;
+	padding: clamp(7px, 1.2vw, 14px);
 }
 
 #Escape .container {
 	display: flex;
 	flex-direction: column;
-	align-items: center;
-	width: 100%;
-	height: auto;
+	gap: 7px;
+}
+
+#Escape .container,
+.settings-content {
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #91acd3 transparent;
+	touch-action: pan-y;
+}
+
+#Escape :is(.option-row, .return-button, .settings-navigation button, .settings-footer button) {
 	box-sizing: border-box;
-	gap: 3px;
-	padding: 10px 14px 13px;
+	min-width: 0;
+	min-height: 32px;
+	border: 1px solid var(--option-border);
+	border-radius: 8px;
+	background: #f5f8fe;
+	color: var(--option-ink);
+	font: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
 }
 
-#Escape .container button {
-	width: min(221px, 100%);
-	max-width: 100%;
-	height: 20px;
+#Escape .option-row {
+	display: flex;
+	align-items: center;
 	flex: none;
-	margin: 0;
-	border: none;
-	background-color: transparent;
-	background-repeat: no-repeat;
+	gap: 10px;
+	min-height: clamp(34px, 6.1dvh, 49px);
+	padding: 4px 10px;
+	background: var(--option-raised);
+	text-align: start;
 }
 
-@media (max-height: 430px) {
-	#Escape .container {
-		gap: 1px;
-		padding-block: 5px 7px;
+.option-row .option-icon {
+	flex: none;
+	width: 1.45em;
+	height: 1.45em;
+	fill: #42689e;
+	color: #42689e;
+	font-size: 1.1em;
+	text-align: center;
+}
+
+.option-row .monitor-icon {
+	fill: none;
+	stroke: #42689e;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.option-row .arrow {
+	margin-inline-start: auto;
+	color: #42689e;
+	font-size: 1.5em;
+	line-height: .8;
+}
+
+#Escape .return-button {
+	flex: none;
+	min-height: clamp(34px, 6.1dvh, 44px);
+	margin-top: 3px;
+}
+
+#Escape :is(.return-button, .settings-done, .settings-navigation [aria-pressed="true"]) {
+	border-color: #385d94;
+	background: var(--option-blue);
+	color: white;
+}
+
+#Escape :is(button, input):focus-visible {
+	outline: 2px solid #366ab4;
+	outline-offset: -2px;
+}
+
+.settings-screen {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 7px;
+	height: min(435px, calc(100dvh - 85px));
+	box-sizing: border-box;
+}
+
+.settings-navigation {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 4px;
+}
+
+.settings-navigation button,
+.settings-footer button {
+	padding: 4px;
+}
+
+.settings-content {
+	min-width: 0;
+	min-height: 0;
+	padding: 7px;
+	border: 1px solid var(--option-border);
+	border-radius: 10px;
+	background: #f5f8fe;
+}
+
+.settings-macro-editor h3 {
+	margin: 3px 0 6px;
+	font-size: 1.05em;
+}
+
+.settings-macro-editor p {
+	margin: 0 0 8px;
+	color: #465f83;
+	font-size: .9em;
+}
+
+.settings-macro-fields {
+	display: grid;
+	gap: 5px;
+}
+
+.settings-macro-fields label {
+	display: grid;
+	grid-template-columns: 4.5em minmax(0, 1fr);
+	align-items: center;
+	gap: 6px;
+	padding: 3px 6px;
+	border: 1px solid var(--option-border);
+	border-radius: 8px;
+	background: var(--option-raised);
+}
+
+.settings-macro-fields input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	min-height: 29px;
+	padding: 3px 5px;
+	border: 1px solid var(--option-border);
+	border-radius: 6px;
+	background: #f9fbff;
+	color: inherit;
+	font: inherit;
+}
+
+.settings-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 6px;
+}
+
+.settings-footer button {
+	flex: 0 1 88px;
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	:host,
+	:host(.settings-open) {
+		position: fixed !important;
+		inset: 0 0 0 auto !important;
+		width: min(100vw, clamp(340px, 70vw, 590px));
+	}
+
+	#Escape {
+		height: 100dvh;
+		max-height: none;
+		padding-inline-end: env(safe-area-inset-right, 0px);
+		border-radius: 11px 0 0 11px;
+	}
+
+	#Escape .popup-heading {
+		padding-block-start: max(4px, env(safe-area-inset-top, 0px));
+	}
+
+	#Escape .container,
+	.settings-screen {
+		padding-block-end: max(7px, env(safe-area-inset-bottom, 0px));
+	}
+
+	.settings-screen {
+		height: auto;
+	}
+
+	#Escape .return-button {
+		margin-top: auto;
 	}
 }

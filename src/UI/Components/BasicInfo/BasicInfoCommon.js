@@ -226,7 +226,7 @@ export function createBasicInfo(config) {
 				SkillList.toggle();
 				break;
 			case 'option':
-				Escape.ui.toggle();
+				Escape.toggle();
 				break;
 			case 'party':
 				PartyFriends.toggle();
