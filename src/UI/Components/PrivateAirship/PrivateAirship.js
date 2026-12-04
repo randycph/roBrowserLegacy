@@ -16,11 +16,11 @@ import DB from 'DB/DBManager.js';
 import PrivateAirshipTable from 'DB/Map/PrivateAirship.js';
 import Network from 'Network/NetworkManager.js';
 import PACKET from 'Network/PacketStructure.js';
-import Renderer from 'Renderer/Renderer.js';
 import MapRenderer from 'Renderer/MapRenderer.js';
 import Session from 'Engine/SessionStorage.js';
 import KEYS from 'Controls/KeyEventHandler.js';
 import UIManager from 'UI/UIManager.js';
+import { centerPanel, RPG_WINDOW_LAYER } from '../RpgPanel.js';
 import GUIComponent from 'UI/GUIComponent.js';
 import 'UI/Elements/Elements.js';
 import htmlText from './PrivateAirship.html?raw';
@@ -77,18 +77,6 @@ const RESULT_MESSAGE = {
 };
 
 /**
- * Item buttons: 26 px apart from y = 26.
- */
-const ITEM_ROW_HEIGHT = 26;
-
-/**
- * Window size with the official two payment items. Each further item adds a row.
- */
-const WINDOW_WIDTH = 208;
-const WINDOW_HEIGHT = 110;
-const BASE_ITEM_ROWS = 2;
-
-/**
  * Create Component
  */
 const PrivateAirship = new GUIComponent('PrivateAirship', cssText);
@@ -96,6 +84,8 @@ const PrivateAirship = new GUIComponent('PrivateAirship', cssText);
 PrivateAirship.render = () => htmlText;
 
 PrivateAirship.needFocus = true;
+PrivateAirship.captureKeyEvents = true;
+PrivateAirship.setStackLayer(RPG_WINDOW_LAYER + 100);
 
 /**
  * @var {string} map the flight goes to, without extension
@@ -202,26 +192,35 @@ PrivateAirship.precheck = function precheck(targetMap) {
 PrivateAirship.init = function init() {
 	const root = this._shadow || this._host;
 
+	const backdrop = root.querySelector('.airship-backdrop');
+	for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'wheel']) {
+		backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+	}
+	root.querySelector('.close').addEventListener('mousedown', e => e.stopPropagation());
 	root.querySelector('.close').addEventListener('click', () => this.remove());
+	root.querySelector('.cancel').addEventListener('click', () => setConfirming(false));
+	root.querySelector('.confirm').addEventListener('click', () => {
+		setConfirming(false);
+		this.sendRequest(NYANGVINE_FRUIT);
+	});
 	this.draggable('.titlebar');
 };
 
-/**
- * Center on screen when it opens
- */
-PrivateAirship.onAppend = function onAppend() {
-	Object.assign(this._host.style, {
-		top: `${Math.max(0, Math.floor((Renderer.height - WINDOW_HEIGHT) / 2))}px`,
-		left: `${Math.max(0, Math.floor((Renderer.width - WINDOW_WIDTH) / 2))}px`
-	});
-};
+function setConfirming(confirming) {
+	const root = PrivateAirship.getRoot();
+	root.querySelector('.items').hidden = confirming;
+	root.querySelector('.notice').hidden = confirming;
+	root.querySelector('.airship-confirmation').hidden = !confirming;
+	if (confirming) root.querySelector('.cancel').focus({ preventScroll: true });
+}
 
-/**
- * Close on Escape
- */
 PrivateAirship.onKeyDown = function onKeyDown(event) {
 	if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
-		this.remove();
+		if (!this.getRoot().querySelector('.airship-confirmation').hidden) {
+			setConfirming(false);
+		} else {
+			this.remove();
+		}
 		event.preventDefault();
 		event.stopImmediatePropagation();
 	}
@@ -241,6 +240,7 @@ PrivateAirship.open = function open(options) {
 		this.remove();
 	}
 	this.append();
+	setConfirming(false);
 
 	const failed = this.precheck(_targetMap);
 	this.buildItems(!failed);
@@ -252,6 +252,7 @@ PrivateAirship.open = function open(options) {
 	} else {
 		this.setNotice('');
 	}
+	centerPanel(this._host);
 };
 
 /**
@@ -265,7 +266,6 @@ PrivateAirship.buildItems = function buildItems(enabled) {
 	list.textContent = '';
 
 	const items = PrivateAirshipTable.getNeedItems();
-	let row = 0;
 
 	for (let i = 0; i < items.length; i++) {
 		const itemId = items[i];
@@ -273,21 +273,16 @@ PrivateAirship.buildItems = function buildItems(enabled) {
 		if (!name) {
 			continue;
 		}
-		row++;
-
-		const button = document.createElement('div');
-		button.className = 'item' + (enabled ? '' : ' disabled');
-		button.style.top = `${row * ITEM_ROW_HEIGHT}px`;
+		const button = document.createElement('button');
+		button.className = 'item airship-button';
+		button.type = 'button';
+		button.disabled = !enabled;
 		button.textContent = message(MSG.USE_ITEM).replace('%s', name);
 		button.dataset.itemId = String(itemId);
 		button.addEventListener('click', () => this.pay(itemId));
 		list.appendChild(button);
 	}
 
-	// Rows past the official two push the notice down and grow the window.
-	const extra = Math.max(0, row - BASE_ITEM_ROWS) * ITEM_ROW_HEIGHT;
-	this._host.style.height = `${WINDOW_HEIGHT + extra}px`;
-	this._host.style.setProperty('--extra-rows-height', `${extra}px`);
 };
 
 /**
@@ -297,9 +292,7 @@ PrivateAirship.buildItems = function buildItems(enabled) {
  */
 PrivateAirship.setNotice = function setNotice(text) {
 	const root = this._shadow || this._host;
-	const notice = root.querySelector('.notice');
-	root.querySelector('.notice-text').textContent = text || '';
-	notice.classList.toggle('visible', !!text);
+	root.querySelector('.notice').textContent = text || '';
 };
 
 /**
@@ -313,9 +306,8 @@ PrivateAirship.pay = function pay(itemId) {
 	}
 
 	if (itemId === NYANGVINE_FRUIT) {
-		UIManager.showPromptBox(message(MSG.NYANGVINE_NO_REFUND), 'ok', 'cancel', () =>
-			PrivateAirship.sendRequest(itemId)
-		);
+		this.getRoot().querySelector('.airship-confirmation-message').textContent = message(MSG.NYANGVINE_NO_REFUND);
+		setConfirming(true);
 		return;
 	}
 

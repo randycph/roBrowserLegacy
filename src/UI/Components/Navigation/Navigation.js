@@ -19,7 +19,6 @@ import 'UI/Elements/Elements.js';
 import Altitude from 'Renderer/Map/Altitude.js';
 import Session from 'Engine/SessionStorage.js';
 import Client from 'Core/Client.js';
-import FileManager from 'Core/FileManager.js';
 import DB from 'DB/DBManager.js';
 import Entity from 'Renderer/Entity/Entity.js';
 import SpriteRenderer from 'Renderer/SpriteRenderer.js';
@@ -28,7 +27,11 @@ import cssText from './Navigation.css?raw';
 import MapPathFinder from './MapPathFinder.js';
 import PrivateAirship from 'UI/Components/PrivateAirship/PrivateAirship.js';
 import PACKETVER from 'Network/PacketVerManager.js';
+import Network from 'Network/NetworkManager.js';
+import PACKET from 'Network/PacketStructure.js';
 import { getNavigationRoute, setNavigationRoute } from './NavigationRouteState.js';
+import WorldMap from 'UI/Components/WorldMap/WorldMap.js';
+import { centerPanel, keepPanelInViewport, RPG_WINDOW_LAYER } from '../RpgPanel.js';
 
 /**
  * First client date with the Private Airship request (CZ_PRIVATE_AIRSHIP_REQUEST)
@@ -41,6 +44,7 @@ const PRIVATE_AIRSHIP_PACKETVER = 20180321;
 const Navigation = new GUIComponent('Navigation', cssText);
 
 Navigation.render = () => htmlText;
+Navigation.setStackLayer(RPG_WINDOW_LAYER);
 
 /**
  * Async image create helper
@@ -53,60 +57,10 @@ function createAsyncImage() {
 
 const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 
-const NAV_WINDOW_WIDTH = 300;
-const NAV_WINDOW_HEIGHT = 320;
-const NAV_RESULT_WIDTH = NAV_WINDOW_WIDTH;
-const NAV_RESULT_HEIGHT = NAV_WINDOW_HEIGHT;
-const NAV_MINIMIZED_WIDTH = 158;
-const NAV_MINIMIZED_HEIGHT = 54;
-
 const DETAIL_SPRITE_CANVAS_SIZE = 96;
 const DETAIL_SPRITE_MAX_WIDTH = 90;
 const DETAIL_SPRITE_MAX_HEIGHT = 90;
 
-const NAVIGATION_INTERFACE3 = 'navigation_interface3/';
-const NAVIGATION_INTERFACE_LEGACY = 'navigation_interface/';
-
-const OFFICIAL_NAV_ICON_CANDIDATES = {
-	SEARCH: [
-		NAVIGATION_INTERFACE3 + 'btn_searchbar_normal.bmp',
-		NAVIGATION_INTERFACE3 + 'btn_searchbar_over.bmp',
-		NAVIGATION_INTERFACE3 + 'btn_searchbar_press.bmp',
-		NAVIGATION_INTERFACE3 + 'bg_search.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navisearch_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_search_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_search.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'search.bmp'
-	],
-	SHARE: [
-		NAVIGATION_INTERFACE3 + 'btn_share_normal.bmp',
-		NAVIGATION_INTERFACE3 + 'btn_share_over.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_share.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_share_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navishare_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'share.bmp'
-	],
-	FIND: [
-		NAVIGATION_INTERFACE3 + 'btn_find_normal.bmp',
-		NAVIGATION_INTERFACE3 + 'btn_find_over.bmp',
-		NAVIGATION_INTERFACE3 + 'btn_getdirections_normal.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_find.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_find_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navifind_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'find.bmp'
-	],
-	MOVE: [
-		NAVIGATION_INTERFACE3 + 'btn_move_normal.bmp',
-		NAVIGATION_INTERFACE3 + 'btn_move_over.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_move.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navi_move_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'navimove_a.bmp',
-		NAVIGATION_INTERFACE_LEGACY + 'move.bmp'
-	]
-};
-
-const _interfaceIconSearchCache = {};
-const _interfaceBackgroundCache = {};
 const _spritePreviewCache = {};
 const _monsterPreviewRuntimeCache = {};
 let _previewShadowBuffersLoaded = false;
@@ -133,122 +87,6 @@ function uniqueList(list) {
 		out.push(item);
 	}
 	return out;
-}
-
-function escapeRegExp(value) {
-	return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function findNavigationInterfaceIcons(kind) {
-	kind = String(kind || '').toUpperCase();
-	if (_interfaceIconSearchCache[kind]) {
-		return _interfaceIconSearchCache[kind].slice();
-	}
-
-	let keywords = [];
-	switch (kind) {
-		case 'MOB':
-			keywords = ['mob', 'monster'];
-			break;
-		case 'NPC':
-			keywords = ['npc'];
-			break;
-		case 'MAP':
-			keywords = ['map', 'world'];
-			break;
-		case 'SHARE':
-			keywords = ['share'];
-			break;
-		case 'FIND':
-			keywords = ['find', 'search'];
-			break;
-		case 'MOVE':
-			keywords = ['move'];
-			break;
-		case 'SEARCH':
-		default:
-			keywords = ['search'];
-			break;
-	}
-
-	let matches = [];
-	try {
-		const keywordPattern = keywords.map(escapeRegExp).join('|');
-		matches =
-			FileManager.search(
-				new RegExp(
-					'data[\\\\/]texture[\\\\/].*[\\\\/]navigation_interface\\d*[\\\\/].*(' +
-						keywordPattern +
-						').*\\.(bmp|tga|png)$',
-					'i'
-				)
-			) || [];
-	} catch (_e) {
-		matches = [];
-	}
-
-	const candidates = uniqueList(matches.concat(OFFICIAL_NAV_ICON_CANDIDATES[kind] || []));
-	_interfaceIconSearchCache[kind] = candidates;
-	return candidates.slice();
-}
-
-function resolveInterfacePath(path) {
-	path = normalizeGrfPath(path);
-	if (!path) {
-		return '';
-	}
-	return /^data\//i.test(path) ? path : DB.INTERFACE_PATH + path;
-}
-
-function setBackgroundFromGrfCandidates(element, candidates, loadedClass) {
-	if (!element) {
-		return;
-	}
-
-	const paths = uniqueList(candidates || []);
-	if (!paths.length) {
-		return;
-	}
-
-	let index = 0;
-	const tryNext = () => {
-		if (index >= paths.length) {
-			return;
-		}
-
-		const fullPath = resolveInterfacePath(paths[index++]);
-		if (!fullPath) {
-			tryNext();
-			return;
-		}
-
-		if (_interfaceBackgroundCache[fullPath]) {
-			element.style.backgroundImage = 'url(' + _interfaceBackgroundCache[fullPath] + ')';
-			if (loadedClass) {
-				element.classList.add(loadedClass);
-			}
-			return;
-		}
-
-		Client.loadFile(
-			fullPath,
-			dataURI => {
-				if (!dataURI || dataURI instanceof ArrayBuffer) {
-					tryNext();
-					return;
-				}
-
-				_interfaceBackgroundCache[fullPath] = dataURI;
-				element.style.backgroundImage = 'url(' + dataURI + ')';
-				if (loadedClass) {
-					element.classList.add(loadedClass);
-				}
-			},
-			tryNext
-		);
-	};
-
-	tryNext();
 }
 
 function getOfficialListIconName(result) {
@@ -303,33 +141,8 @@ function loadOfficialNavigationIcon(path, image, key, root) {
 		if (key) {
 			_navInterfaceIconURI[key] = dataURI;
 			refreshOfficialBadgeIcons(root || Navigation.getRoot());
-			applyOfficialNavigationScrollSkin(root || Navigation.getRoot());
 		}
 	});
-}
-
-function applyOfficialNavigationScrollSkin(root) {
-	if (!root) {
-		return;
-	}
-
-	// getRoot() returns a ShadowRoot, and ShadowRoot has no .style.
-	// Put the CSS variables on the inner .Navigation element instead.
-	const target = root.querySelector ? root.querySelector('.Navigation') : root;
-	if (!target || !target.style || !target.style.setProperty) {
-		return;
-	}
-
-	const style = target.style;
-	if (_navInterfaceIconURI.scrollUp)
-		style.setProperty('--nav-scroll-up', 'url(' + _navInterfaceIconURI.scrollUp + ')');
-	if (_navInterfaceIconURI.scrollDown)
-		style.setProperty('--nav-scroll-down', 'url(' + _navInterfaceIconURI.scrollDown + ')');
-	if (_navInterfaceIconURI.scrollMid)
-		style.setProperty('--nav-scroll-mid', 'url(' + _navInterfaceIconURI.scrollMid + ')');
-	if (_navInterfaceIconURI.barUp) style.setProperty('--nav-bar-up', 'url(' + _navInterfaceIconURI.barUp + ')');
-	if (_navInterfaceIconURI.barDown) style.setProperty('--nav-bar-down', 'url(' + _navInterfaceIconURI.barDown + ')');
-	if (_navInterfaceIconURI.barMid) style.setProperty('--nav-bar-mid', 'url(' + _navInterfaceIconURI.barMid + ')');
 }
 
 function applyOfficialNavigationIcons(root) {
@@ -385,38 +198,6 @@ function applyOfficialNavigationIcons(root) {
 		'location',
 		root
 	);
-	loadOfficialNavigationIcon(
-		DB.INTERFACE_PATH + 'navigation_interface3/navi_scroll_up.bmp',
-		_navScrollUp,
-		'scrollUp',
-		root
-	);
-	loadOfficialNavigationIcon(
-		DB.INTERFACE_PATH + 'navigation_interface3/navi_scroll_mid.bmp',
-		_navScrollMid,
-		'scrollMid',
-		root
-	);
-	loadOfficialNavigationIcon(
-		DB.INTERFACE_PATH + 'navigation_interface3/navi_scroll_down.bmp',
-		_navScrollDown,
-		'scrollDown',
-		root
-	);
-	loadOfficialNavigationIcon(DB.INTERFACE_PATH + 'navigation_interface3/navi_bar_up.bmp', _navBarUp, 'barUp', root);
-	loadOfficialNavigationIcon(
-		DB.INTERFACE_PATH + 'navigation_interface3/navi_bar_mid.bmp',
-		_navBarMid,
-		'barMid',
-		root
-	);
-	loadOfficialNavigationIcon(
-		DB.INTERFACE_PATH + 'navigation_interface3/navi_bar_down.bmp',
-		_navBarDown,
-		'barDown',
-		root
-	);
-	applyOfficialNavigationScrollSkin(root);
 }
 
 function createOfficialTypeBadge(result) {
@@ -427,7 +208,7 @@ function createOfficialTypeBadge(result) {
 
 	const text = document.createElement('span');
 	text.className = 'official-type-text';
-	text.textContent = result && result.type === 'NPC' ? 'N' : 'M';
+	text.textContent = iconName === 'map' ? 'Map' : iconName.toUpperCase();
 	badge.appendChild(text);
 
 	applyOfficialBadgeBackground(badge, iconName);
@@ -672,7 +453,7 @@ function getCanvasAlphaBounds(ctx, width, height) {
 	let maxY = -1;
 
 	for (let y = 0; y < height; y++) {
-		let row = y * width * 4;
+		const row = y * width * 4;
 		for (let x = 0; x < width; x++) {
 			if (pixels[row + x * 4 + 3] > 4) {
 				if (x < minX) minX = x;
@@ -988,7 +769,9 @@ function updateRoadIconSelectorUI(root) {
 	const choices = root.querySelectorAll('.roadicon-choice');
 	for (let i = 0; i < choices.length; i++) {
 		const index = Number(choices[i].getAttribute('data-roadicon-index')) || 1;
-		choices[i].classList.toggle('selected', index === _selectedRoadIconIndex);
+		const selected = index === _selectedRoadIconIndex;
+		choices[i].classList.toggle('selected', selected);
+		choices[i].setAttribute('aria-pressed', String(selected));
 	}
 }
 
@@ -999,21 +782,8 @@ function closeRoadIconSelector(root) {
 	const selector = root.querySelector('.roadicon-selector');
 	if (selector) {
 		selector.classList.remove('open');
+		root.querySelector('.footer-roadicon-button')?.setAttribute('aria-expanded', 'false');
 	}
-}
-
-function updateSelectedRoadIconButton(root) {
-	if (!root) {
-		return;
-	}
-	const button = root.querySelector('.footer-roadicon-button');
-	if (!button) {
-		return;
-	}
-	const index = Math.max(1, Math.min(8, Number(_selectedRoadIconIndex) || 1));
-	button.setAttribute('bg', 'navigation_interface3/btn_roadiocn_select' + index + '_normal.bmp');
-	button.setAttribute('hover', 'navigation_interface3/btn_roadiocn_select' + index + '_over.bmp');
-	button.setAttribute('down', 'navigation_interface3/btn_roadiocn_select' + index + '_press.bmp');
 }
 
 function setSelectedRoadIcon(index) {
@@ -1026,7 +796,6 @@ function setSelectedRoadIcon(index) {
 
 	const root = Navigation.getRoot && Navigation.getRoot();
 	updateRoadIconSelectorUI(root);
-	updateSelectedRoadIconButton(root);
 
 	// Rebuild floor markers so the currently active route switches to the new
 	// selected official navi_grid texture right away.
@@ -1061,12 +830,6 @@ const _navListStartIcon = createAsyncImage();
 const _navListTargetIcon = createAsyncImage();
 const _navIcoDestination = createAsyncImage();
 const _navIcoLocation = createAsyncImage();
-const _navScrollUp = createAsyncImage();
-const _navScrollMid = createAsyncImage();
-const _navScrollDown = createAsyncImage();
-const _navBarUp = createAsyncImage();
-const _navBarMid = createAsyncImage();
-const _navBarDown = createAsyncImage();
 
 /**
  * @var {Object} navigation interface icon data-uris
@@ -1621,6 +1384,7 @@ function requestNavigationRecalculateFromPlayer(reason) {
 		endY: _finalTargetData.y,
 		displayName: _finalTargetData.displayName,
 		isNpc: _finalTargetData.isNpc,
+		isMonster: _finalTargetData.isMonster,
 		force: true,
 		resumeSegment: true,
 		silentRecalculate: true,
@@ -1924,25 +1688,11 @@ function applyMinimizedState() {
 
 	inner.classList.toggle('minimized', !!_isMinimized);
 
-	// Keep the Navigation component as one stable window shell. The search result
-	// panel only switches the inner content; it must not resize into a different
-	// looking window. Minimized mode is the only state that intentionally changes
-	// the outer shell size.
-	const width = _isMinimized ? NAV_MINIMIZED_WIDTH : NAV_WINDOW_WIDTH;
-	const height = _isMinimized ? NAV_MINIMIZED_HEIGHT : NAV_WINDOW_HEIGHT;
-
-	inner.style.width = width + 'px';
-	inner.style.height = height + 'px';
-	inner.style.maxWidth = width + 'px';
-	inner.style.maxHeight = height + 'px';
-	inner.style.overflow = _isMinimized ? 'hidden' : '';
-
-	if (Navigation._host) {
-		Navigation._host.style.width = width + 'px';
-		Navigation._host.style.height = height + 'px';
-		Navigation._host.style.maxWidth = width + 'px';
-		Navigation._host.style.maxHeight = height + 'px';
-		Navigation._host.style.overflow = _isMinimized ? 'hidden' : 'visible';
+	inner.setAttribute('aria-modal', String(!_isMinimized));
+	Navigation._host.toggleAttribute('data-nav-minimized', _isMinimized);
+	Navigation.setStackLayer(_isMinimized ? 0 : RPG_WINDOW_LAYER);
+	if (_isMinimized) {
+		closeRoadIconSelector(root);
 	}
 
 	const minimizeToggle = root.querySelector('.minimize-toggle');
@@ -2223,7 +1973,7 @@ function publishWorldMapSearchResult(result, allResults) {
 
 function publishNavigationRoute(active, routePath, startMap, endMap, displayName) {
 	let points = [];
-	let routeMaps = [];
+	const routeMaps = [];
 
 	function addMap(mapName) {
 		mapName = normalizeMapName(mapName);
@@ -2683,11 +2433,18 @@ Navigation.init = function init() {
 		walkableType: Altitude.TYPE.WALKABLE
 	};
 
-	this._host.style.top = `${Math.max(0, Math.min(Renderer.height - NAV_WINDOW_HEIGHT, 200))}px`;
-	this._host.style.left = `${Math.max(0, Math.min(Renderer.width - NAV_WINDOW_WIDTH, 200))}px`;
-	this._host.style.width = NAV_WINDOW_WIDTH + 'px';
-	this._host.style.height = NAV_WINDOW_HEIGHT + 'px';
-	this._host.style.overflow = 'visible';
+	const backdrop = root.querySelector('.navigation-backdrop');
+	for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'wheel']) {
+		backdrop.addEventListener(type, event => {
+			if (type === 'click') closeRoadIconSelector(root);
+			event.stopPropagation();
+		}, { passive: true });
+	}
+	for (const pane of root.querySelectorAll('[data-native-scrollbar]')) {
+		for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+			pane.addEventListener(type, event => event.stopPropagation(), { passive: true });
+		}
+	}
 
 	// Get canvas context
 	const canvas = document.createElement('canvas');
@@ -2758,9 +2515,18 @@ Navigation.init = function init() {
 		});
 	}
 
-	root.querySelector('.search-button').addEventListener('click', e => {
-		e.stopPropagation();
+	let searchInputTimer;
+	const submitSearch = () => {
+		clearTimeout(searchInputTimer);
 		this.onSearch(true);
+	};
+	root.querySelector('.search-button').addEventListener('click', event => {
+		event.stopPropagation();
+		submitSearch();
+	});
+	root.querySelector('.folder-button').addEventListener('click', () => WorldMap.show());
+	root.querySelector('.footer-detaillist-button').addEventListener('click', () => {
+		this.setResultsViewVisible(!getNavigationHasResults(root));
 	});
 	const airshipMoveButton = root.querySelector('.airship-move');
 	if (airshipMoveButton) {
@@ -2783,21 +2549,21 @@ Navigation.init = function init() {
 	searchInput.addEventListener('keypress', e => {
 		if (e.which === KEYS.ENTER || e.key === 'Enter') {
 			e.stopPropagation();
-			this.onSearch(true);
+			submitSearch();
 		}
 	});
 
 	// Show the search dropdown while typing, like the official navigation UI.
-	let searchInputTimer = null;
 	searchInput.addEventListener('input', () => {
-		if (searchInputTimer) {
-			clearTimeout(searchInputTimer);
-		}
+		clearTimeout(searchInputTimer);
 		searchInputTimer = setTimeout(() => this.onSearch(false), 120);
 	});
 
 	const searchType = root.querySelector('.search-type');
-	searchType.addEventListener('change', () => this.onSearch(false));
+	searchType.addEventListener('change', () => {
+		clearTimeout(searchInputTimer);
+		this.onSearch(false);
+	});
 
 	const serviceToggles = root.querySelectorAll('.services-toggle');
 	for (let i = 0; i < serviceToggles.length; i++) {
@@ -2816,6 +2582,7 @@ Navigation.init = function init() {
 					endY: _finalTargetData.y,
 					displayName: _finalTargetData.displayName,
 					isNpc: _finalTargetData.isNpc,
+					isMonster: _finalTargetData.isMonster,
 					force: true
 				});
 			}
@@ -2847,7 +2614,7 @@ Navigation.init = function init() {
 	if (roadIconButton && roadIconSelector) {
 		roadIconButton.addEventListener('click', e => {
 			e.stopPropagation();
-			roadIconSelector.classList.toggle('open');
+			roadIconButton.setAttribute('aria-expanded', String(roadIconSelector.classList.toggle('open')));
 		});
 
 		roadIconSelector.addEventListener('mousedown', e => e.stopPropagation());
@@ -2911,7 +2678,6 @@ Navigation.init = function init() {
 		}
 		closeRoadIconSelector(root);
 	};
-	document.addEventListener('click', _documentClickHandler);
 
 	// Map click event for navigation
 	root.querySelector('.map-display').addEventListener('click', e => this.onMapClick(e));
@@ -2923,6 +2689,7 @@ Navigation.init = function init() {
 	root.querySelector('.map-display').addEventListener('mouseleave', () => this.onMapMouseLeave());
 
 	this.draggable('.titlebar');
+	keepPanelInViewport(this._host, () => this._host.style.display !== 'none');
 
 	// Hide the UI initially
 	this.ui.hide();
@@ -2932,6 +2699,8 @@ Navigation.init = function init() {
  * Once append to the DOM
  */
 Navigation.onAppend = function onAppend() {
+	document.addEventListener('click', _documentClickHandler);
+
 	// Clear path for clean render
 	this.clearPath();
 	applyMinimizedState();
@@ -2957,7 +2726,8 @@ Navigation.onAppend = function onAppend() {
 			endX: _finalTargetData.x,
 			endY: _finalTargetData.y,
 			displayName: _finalTargetData.displayName,
-			isNpc: _finalTargetData.isNpc
+			isNpc: _finalTargetData.isNpc,
+			isMonster: _finalTargetData.isMonster
 		});
 	}
 };
@@ -2983,7 +2753,6 @@ Navigation.onRemove = function onRemove() {
 
 	if (_documentClickHandler) {
 		document.removeEventListener('click', _documentClickHandler);
-		_documentClickHandler = null;
 	}
 };
 
@@ -3000,6 +2769,9 @@ Navigation.setResultsViewVisible = function setResultsViewVisible(visible) {
 	if (inner) {
 		inner.classList.toggle('has-results', !!visible);
 	}
+	const toggle = root.querySelector('.footer-detaillist-button');
+	toggle.disabled = !visible && !_searchResults.length;
+	toggle.textContent = visible ? 'Map' : 'Results';
 
 	applyMinimizedState();
 };
@@ -3040,7 +2812,7 @@ Navigation.displaySearchResults = function displaySearchResults(results) {
 	this.setResultsViewVisible(true);
 
 	if (count) {
-		count.textContent = 'Search result[' + _searchResults.length + ']';
+		count.textContent = `${_searchResults.length} ${_searchResults.length === 1 ? 'result' : 'results'}`;
 	}
 
 	const selectedLink = root.querySelector('.selected-result-link');
@@ -3064,6 +2836,7 @@ Navigation.displaySearchResults = function displaySearchResults(results) {
 		if (detailPanel) {
 			detailPanel.classList.remove('has-selection', 'map-selection', 'npc-selection');
 		}
+		this.renderSelectedResultDetail();
 		return;
 	}
 
@@ -3088,6 +2861,13 @@ Navigation.displaySearchResults = function displaySearchResults(results) {
 		resultItem.appendChild(nameSpan);
 
 		resultItem._resultData = result;
+		resultItem.tabIndex = 0;
+		resultItem.addEventListener('keydown', event => {
+			if (event.key === 'Enter' || event.key === ' ') {
+				event.preventDefault();
+				this.selectSearchResult(result, resultItem);
+			}
+		});
 		resultItem.addEventListener('click', () => {
 			this.selectSearchResult(result, resultItem);
 		});
@@ -3123,6 +2903,9 @@ Navigation.selectSearchResult = function selectSearchResult(result, item) {
 Navigation.renderSelectedResultDetail = function renderSelectedResultDetail() {
 	const root = Navigation.getRoot();
 	const detailPanel = root.querySelector('.result-detail-panel');
+	for (const button of root.querySelectorAll('.result-action-row .nav-action')) {
+		button.disabled = !getSelectedResultTarget(_selectedSearchResult)?.mapName;
+	}
 	if (!detailPanel) {
 		return;
 	}
@@ -3347,6 +3130,7 @@ Navigation.navigateToSearchResult = function navigateToSearchResult(result, clos
 		endY: target.y,
 		displayName: displayName,
 		isNpc: result.type === 'NPC',
+		isMonster: result.type === 'MOB',
 		force: true
 	});
 
@@ -3683,6 +3467,15 @@ Navigation.clear = function clear() {
 /**
  * Enable the Private Airship Move button while there is a target
  */
+function isCurrentDestinationMap() {
+	if (!_finalTargetData || !MapRenderer.currentMap) return false;
+	const mapKey = name =>
+		String(name || '')
+			.replace(/\.(gat|rsw)$/i, '')
+			.toLowerCase();
+	return mapKey(MapRenderer.currentMap) === mapKey(_finalTargetData.airshipMap || _finalTargetData.map);
+}
+
 Navigation.updateAirshipButton = function updateAirshipButton() {
 	const root = Navigation.getRoot && Navigation.getRoot();
 	const bar = root && root.querySelector('.airship-bar');
@@ -3692,17 +3485,25 @@ Navigation.updateAirshipButton = function updateAirshipButton() {
 	}
 	const supported = PACKETVER.value >= PRIVATE_AIRSHIP_PACKETVER;
 	bar.style.display = supported ? '' : 'none';
-	button.disabled = !supported || !_finalTargetData;
+	button.disabled = !supported || !_finalTargetData || isCurrentDestinationMap();
+	button.title = isCurrentDestinationMap() ? 'You are already on this map' : 'Move to destination map';
 };
 
 /**
  * Move button: fly to the target's map with the Private Airship
  */
 Navigation.onAirshipMove = function onAirshipMove() {
-	if (!_finalTargetData || PACKETVER.value < PRIVATE_AIRSHIP_PACKETVER) {
+	if (!_finalTargetData || PACKETVER.value < PRIVATE_AIRSHIP_PACKETVER || isCurrentDestinationMap()) {
 		return;
 	}
 
+	if (_finalTargetData.isMonster) {
+		const pkt = new PACKET.CZ.PRIVATE_AIRSHIP_REQUEST();
+		pkt.mapName = (_finalTargetData.airshipMap || _finalTargetData.map) + '.gat';
+		pkt.ItemID = 0;
+		Network.sendPacket(pkt);
+		return;
+	}
 	PrivateAirship.open({
 		targetMap: _finalTargetData.airshipMap || _finalTargetData.map,
 		toNpc: !!_finalTargetData.isNpc
@@ -3755,6 +3556,7 @@ Navigation.renderCanvas = function renderCanvas(tick) {
 
 	if (currentMap && (!_mapData || _mapData.map !== currentMap)) {
 		this.loadMap(currentMap);
+		this.updateAirshipButton();
 	}
 
 	if (
@@ -4094,6 +3896,7 @@ Navigation.toggle = function toggle() {
 Navigation.show = function show() {
 	const root = Navigation.getRoot();
 
+	const wasVisible = this._host.style.display !== 'none';
 	this.setMinimized(false);
 	this.clearPath();
 	initializePathFindingWorker();
@@ -4124,7 +3927,8 @@ Navigation.show = function show() {
 			endX: _finalTargetData.x,
 			endY: _finalTargetData.y,
 			displayName: _finalTargetData.displayName,
-			isNpc: _finalTargetData.isNpc
+			isNpc: _finalTargetData.isNpc,
+			isMonster: _finalTargetData.isMonster
 		});
 	}
 
@@ -4136,6 +3940,8 @@ Navigation.show = function show() {
 	}
 
 	this.ui.show();
+	if (!wasVisible) centerPanel(this._host);
+	this.focus();
 };
 
 /**
@@ -4151,11 +3957,20 @@ Navigation.hide = function hide() {
 };
 
 Navigation.onKeyDown = function onKeyDown(event) {
-	if (this.isEditableFocused()) return;
-	const hostDisplay = this._host ? getComputedStyle(this._host).display : 'none';
-	if ((event.which === KEYS.ESCAPE || event.key === 'Escape') && hostDisplay !== 'none') {
-		this.hide();
+	if (this._host.style.display === 'none') return;
+	if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
+		const worldMap = WorldMap._host;
+		if (PrivateAirship.__active || (worldMap?.isConnected && worldMap.style.display !== 'none' &&
+			Number(worldMap.style.zIndex) > Number(this._host.style.zIndex))) return;
+		event.stopImmediatePropagation();
+		if (this.getRoot().querySelector('.roadicon-selector.open')) {
+			closeRoadIconSelector(this.getRoot());
+		} else {
+			this.hide();
+		}
+		return false;
 	}
+	if (this.isEditableFocused() && event.key !== 'Enter') event.stopImmediatePropagation();
 };
 
 Navigation.captureKeyEvents = true;
@@ -4270,6 +4085,7 @@ Navigation.ensureNavigationSegment = function ensureNavigationSegment(currentMap
 		endY: _finalTargetData.y,
 		displayName: _finalTargetData.displayName,
 		isNpc: _finalTargetData.isNpc,
+		isMonster: _finalTargetData.isMonster,
 		force: true,
 		resumeSegment: true
 	});
@@ -4296,13 +4112,15 @@ Navigation.navigateTo = function navigateTo(options) {
 		y: endY,
 		displayName: displayName,
 		airshipMap: airshipMap,
-		isNpc: !!options.isNpc
+		isNpc: !!options.isNpc,
+		isMonster: !!options.isMonster
 	};
 	const finalTargetChanged =
 		!_finalTargetData ||
 		_finalTargetData.map !== nextFinalTarget.map ||
 		_finalTargetData.airshipMap !== nextFinalTarget.airshipMap ||
 		!!_finalTargetData.isNpc !== nextFinalTarget.isNpc ||
+		!!_finalTargetData.isMonster !== nextFinalTarget.isMonster ||
 		Math.floor(Number(_finalTargetData.x) || 0) !== nextFinalTarget.x ||
 		Math.floor(Number(_finalTargetData.y) || 0) !== nextFinalTarget.y;
 	const requestKey = getSegmentRequestKey(startMap, nextFinalTarget);

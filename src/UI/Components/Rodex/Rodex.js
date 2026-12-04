@@ -6,8 +6,9 @@ import Preferences from 'Core/Preferences.js';
 import Session from 'Engine/SessionStorage.js';
 import UIManager from 'UI/UIManager.js';
 import GUIComponent from 'UI/GUIComponent.js';
-import htmlText from './Rodex.html?raw&v=popup-headings';
-import cssText from './Rodex.css?raw&v=popup-headings';
+import htmlText from './Rodex.html?raw';
+import cssText from './Rodex.css?raw';
+import mailWindowCss from './MailWindow.css?raw';
 
 const MAIL_TYPE_ZENY = 0x2;
 const MAIL_TYPE_ITEM = 0x4;
@@ -18,7 +19,7 @@ const claims = Preferences.get('RodexClaims', { confirmed: {} }, 1);
 const sentDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const relativeDateFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
-const Rodex = new GUIComponent('Rodex', cssText);
+const Rodex = new GUIComponent('Rodex', mailWindowCss + cssText);
 Rodex.list = [];
 Rodex.render = () => htmlText;
 Rodex.captureKeyEvents = true;
@@ -39,40 +40,57 @@ function calendarDay(date) {
 	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (SECONDS_PER_DAY * 1000);
 }
 
-function syncMailViewport() {
+const trackedMailHosts = new WeakSet();
+
+export function trackMailViewport(host) {
 	const viewport = window.visualViewport;
-	if (!viewport) return;
-	const style = Rodex._host.style;
-	style.setProperty('--mail-viewport-height', `${viewport.height}px`);
-	style.setProperty('--mail-viewport-top', `${viewport.offsetTop}px`);
-	style.setProperty('--mail-viewport-bottom', `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`);
+	if (!viewport || trackedMailHosts.has(host)) return;
+	trackedMailHosts.add(host);
+
+	const sync = () => {
+		host.style.setProperty('--mail-viewport-height', `${viewport.height}px`);
+		host.style.setProperty('--mail-viewport-top', `${viewport.offsetTop}px`);
+		host.style.setProperty(
+			'--mail-viewport-bottom',
+			`${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`
+		);
+	};
+	const controller = new AbortController();
+	viewport.addEventListener('resize', sync, { signal: controller.signal });
+	viewport.addEventListener('scroll', sync, { signal: controller.signal });
+	host.addEventListener('x_remove', () => {
+		controller.abort();
+		trackedMailHosts.delete(host);
+	}, { once: true });
+	sync();
 }
 
-function showWindow() {
-	Rodex._host.style.display = '';
-	syncMailViewport();
-	Rodex.focus();
+export function bindMailBackdrop(root) {
+	const backdrop = root.querySelector('.mail-backdrop');
+	for (const type of ['mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'click', 'wheel']) {
+		backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+	}
+}
+
+export function isMailVisible(id) {
+	const host = document.getElementById(id);
+	return Boolean(host && host.style.display !== 'none');
 }
 
 Rodex.init = function init() {
 	const root = this.getRoot();
 	const panel = root.querySelector('#Rodex');
-	panel.style.setProperty('--mail-collect-art', `url("${new URL('./mail-collect.webp', import.meta.url).href}")`);
-	panel.style.setProperty('--mail-claimed-art', `url("${new URL('./mail-claimed.webp', import.meta.url).href}")`);
 	panel.style.setProperty('--mail-gold-art', `url("${new URL('./mail-envelope-gold.webp', import.meta.url).href}")`);
 	panel.style.setProperty('--mail-silver-art', `url("${new URL('./mail-envelope-silver.webp', import.meta.url).href}")`);
 
-	// Mail readers, composers and confirmations must stay above the inbox backdrop.
+	// Confirmations must stay above the inbox and its reader.
 	if (!document.querySelector('#mail-foreground-layers')) {
 		const layers = document.createElement('style');
 		layers.id = 'mail-foreground-layers';
 		layers.textContent = `
-			body > #ReadRodex { z-index: 2010 !important; }
-			body > #WriteRodex { z-index: 2020 !important; }
-
+			body:has(> #Rodex:not([style*="display: none"])) > #ReadRodex { --mail-backdrop-tint: transparent; }
 			body:has(> :is(#Rodex, #ReadRodex, #WriteRodex):not([style*="display: none"]))
 				> .win_popup_overlay { z-index: 2030 !important; }
-
 			body:has(> :is(#Rodex, #ReadRodex, #WriteRodex):not([style*="display: none"]))
 				> :is(#WinPrompt, #WinMSG, #WinError) { z-index: 2040 !important; }
 		`;
@@ -86,22 +104,16 @@ Rodex.init = function init() {
 		inbox.addEventListener(type, event => event.stopPropagation(), { passive: true });
 	}
 
-	const backdrop = root.querySelector('.mail-backdrop');
-	for (const type of ['mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'click']) {
-		backdrop.addEventListener(type, event => event.stopPropagation());
-	}
+	bindMailBackdrop(root);
 };
 
 Rodex.onAppend = function onAppend() {
-	window.visualViewport?.addEventListener('resize', syncMailViewport);
-	window.visualViewport?.addEventListener('scroll', syncMailViewport);
-	syncMailViewport();
+	trackMailViewport(this._host);
+	this._host.style.display = '';
 	this.createRodexList(true);
 };
 
 Rodex.onRemove = function onRemove() {
-	window.visualViewport?.removeEventListener('resize', syncMailViewport);
-	window.visualViewport?.removeEventListener('scroll', syncMailViewport);
 	this.list = [];
 	for (const timer of pendingClaims.values()) {
 		window.clearTimeout(timer);
@@ -271,12 +283,12 @@ Rodex.toggle = function toggle() {
 	} else {
 		this.append();
 		this.openRodexBox();
-		showWindow();
+		this.focus();
 	}
 };
 
 Rodex.onKeyDown = function onKeyDown(event) {
-	if (event.key === 'Escape' && this._host.style.display !== 'none') {
+	if (event.key === 'Escape' && isMailVisible('Rodex') && !isMailVisible('ReadRodex') && !isMailVisible('WriteRodex')) {
 		this.toggle();
 	}
 };

@@ -33,8 +33,10 @@ AutoLoot.init = function init() {
 };
 
 AutoLoot.onAppend = function onAppend() {
-	this._host.style.left = Math.max(0, Math.min(position.x, Renderer.width - 280)) + 'px';
-	this._host.style.top = Math.max(0, Math.min(position.y, Renderer.height - 99)) + 'px';
+	this._host.style.display = '';
+	const { width, height } = this._host.getBoundingClientRect();
+	this._host.style.left = Math.max(0, Math.min(position.x, Renderer.width - width)) + 'px';
+	this._host.style.top = Math.max(0, Math.min(position.y, Renderer.height - height)) + 'px';
 	this._host.style.display = 'none';
 	if (accountId !== Session.AID) {
 		accountId = Session.AID;

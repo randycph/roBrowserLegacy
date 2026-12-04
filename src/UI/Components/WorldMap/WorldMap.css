@@ -1,10 +1,3 @@
-:host {
-	width: 100%;
-	height: 100%;
-	top: 0;
-	left: 0;
-}
-
 #loader {
 	position: relative;
 	transform: translate(-10%, -50%);
@@ -12,63 +5,8 @@
 	left: 50%;
 }
 
-#WorldMap {
-	position: fixed;
-	top: 0;
-	left: 0;
-	background: black;
-	height: 100%;
-	width: 100%;
-}
-
 #WorldMap .hidden {
 	display: none;
-}
-
-#WorldMap .titlebar {
-	height: 17px;
-	background-color: white;
-	background-repeat: repeat-x;
-}
-
-#WorldMap .titlebar .base {
-	width: 11px;
-	height: 11px;
-	border: none;
-	background-color: transparent;
-	background-repeat: no-repeat;
-	vertical-align: middle;
-}
-
-#WorldMap .titlebar .text {
-	text-shadow: 1px 1px white;
-	vertical-align: -2px;
-	white-space: nowrap;
-	/* chrome bug */
-	display: inline-block;
-	width: 60px;
-	height: 13px;
-	font-size: 11px;
-	font-weight: bold;
-}
-
-#WorldMap .titlebar .left {
-	margin-left: 3px;
-	float: left;
-	height: 17px;
-}
-
-#WorldMap .titlebar .right {
-	float: right;
-	margin-right: 3px;
-}
-
-#WorldMap .titlebar .clear {
-	clear: both;
-}
-
-#WorldMap select {
-	height: 17px;
 }
 
 /* V2 */
@@ -84,7 +22,6 @@
 }
 
 #WorldMap .border,
-#WorldMap .map,
 #WorldMap .content,
 #WorldMap .worldmap,
 #WorldMap .map-view {
@@ -480,65 +417,56 @@
 	padding: 5px;
 	align-items: stretch;
 	gap: 5px;
-	background-color: rgba(0, 0, 0, 0.85);
-	border: 1px solid #666;
-	border-radius: 4px;
+	max-width: calc(100vw - 12px);
+	background: #eef3fc;
+	box-shadow: 0 3px 10px #21365c38;
+	border: 1px solid #b7c9e7;
+	border-radius: 9px;
 	box-sizing: border-box;
 }
 
 #WorldMap #map-tooltip .tooltip-map-details {
-	flex: 0 0 150px;
-	width: 150px;
+	flex: 0 0 min(150px, 32vw);
+	width: min(150px, 32vw);
 }
 
 #WorldMap #map-tooltip .tooltip-img {
-	width: 150px;
-	height: 150px;
+	width: min(150px, 32vw);
+	aspect-ratio: 1;
+	border-radius: 5px;
 	background-color: #111;
 	background-size: cover;
 	background-position: center;
 }
 
 #WorldMap #map-tooltip .tooltip-mapname {
-	color: gold;
+	color: #152b52;
 	font-weight: bold;
 	text-align: center;
 	font-size: 12px;
 	padding: 3px 0 0;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
 }
 
 #WorldMap #map-tooltip .tooltip-mapid {
-	color: white;
+	color: #475e7e;
 	text-align: center;
 	font-size: 11px;
 	padding: 2px 0;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
 }
 
 #WorldMap #map-tooltip .tooltip-monsters {
 	display: none;
-	flex: 0 0 190px;
-	width: 190px;
+	flex: 0 0 min(190px, 52vw);
+	width: min(190px, 52vw);
 	min-height: 178px;
 	max-height: 260px;
 	box-sizing: border-box;
 	flex-direction: column;
 	overflow: hidden;
-	color: #eef8ff;
-	background: linear-gradient(180deg, rgba(22, 75, 137, 0.98), rgba(7, 31, 73, 0.98));
-	border: 1px solid #82b9ef;
-	box-shadow:
-		inset 0 0 0 1px rgba(2, 20, 54, 0.9),
-		inset 0 0 12px rgba(77, 164, 255, 0.2);
+	color: #152b52;
+	background: #f6f8fd;
+	border: 1px solid #b7c9e7;
+	border-radius: 6px;
 }
 
 #WorldMap #map-tooltip.show-monster-list .tooltip-monsters {
@@ -552,16 +480,15 @@
 	justify-content: space-between;
 	box-sizing: border-box;
 	padding: 2px 6px;
-	color: #fff5b8;
+	color: #152b52;
 	font-size: 11px;
 	font-weight: bold;
-	background: linear-gradient(180deg, rgba(59, 130, 201, 0.95), rgba(21, 70, 128, 0.95));
-	border-bottom: 1px solid rgba(154, 208, 255, 0.8);
-	text-shadow: 1px 1px 0 #071a32;
+	background: #f6f8fd;
+	border-bottom: 1px solid #b7c9e7;
 }
 
 #WorldMap #map-tooltip .tooltip-monster-count {
-	color: #d7efff;
+	color: #475e7e;
 	font-weight: normal;
 }
 
@@ -569,7 +496,7 @@
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;
-	scrollbar-color: #70a9df #102d55;
+	scrollbar-color: #a9bbdb transparent;
 	scrollbar-width: thin;
 }
 
@@ -584,7 +511,6 @@
 	font-size: 11px;
 	line-height: 14px;
 	border-bottom: 1px solid rgba(132, 189, 239, 0.2);
-	text-shadow: 1px 1px 0 #071426;
 }
 
 #WorldMap #map-tooltip .tooltip-monster-row:nth-child(even) {
@@ -600,12 +526,12 @@
 
 #WorldMap #map-tooltip .tooltip-monster-amount {
 	flex: 0 0 auto;
-	color: #9ed7ff;
+	color: #475e7e;
 }
 
 #WorldMap #map-tooltip .tooltip-monster-empty {
 	padding: 12px 6px;
-	color: #bdd8ee;
+	color: #475e7e;
 	font-size: 11px;
 	font-style: italic;
 	text-align: center;
@@ -677,12 +603,6 @@
 #WorldMap .border {
 	width: 100%;
 	height: 100%;
-	overflow: hidden;
-}
-
-#WorldMap .map {
-	width: 100%;
-	height: calc(100% - 17px) !important;
 	overflow: hidden;
 }
 
@@ -1080,12 +1000,6 @@
 }
 
 /* v24: restore official aspect ratio, destination-only check, and monster-density icons */
-#WorldMap .map {
-	width: 100% !important;
-	height: calc(100% - 17px) !important;
-	overflow: hidden !important;
-}
-
 #WorldMap .content,
 #WorldMap .worldmap {
 	width: 100% !important;
@@ -1525,4 +1439,106 @@
 	.navigation-route-cell
 	.navigation-route-end-check {
 	display: none !important;
+}
+
+:host {
+	width: min(1040px, calc(100vw - 16px));
+	height: min(820px, calc(100dvh - 16px));
+	font: 600 clamp(12px, min(1.4vw, 3.6dvh), 15px)/1.25 Arial, Helvetica, sans-serif;
+}
+
+.ui-component-root, #WorldMap {
+	height: 100%;
+}
+
+.world-map-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background: #0c173338;
+	touch-action: none;
+}
+
+.game-window-backdrop ~ .world-map-backdrop {
+	display: none;
+}
+
+#WorldMap .border {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid #b7c9e7;
+	border-radius: 16px;
+	background: #eef3fc;
+	box-shadow: 0 3px 10px #21365c38;
+	color: #152b52;
+}
+
+#WorldMap .map {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+	background: #192a44;
+}
+
+#WorldMap .worldmap {
+	overscroll-behavior: contain;
+}
+
+.world-map-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px 8px;
+	padding: 5px 8px;
+}
+
+.world-map-tools label {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	cursor: pointer;
+}
+
+.world-map-tools input {
+	margin: 0;
+	accent-color: #456fa8;
+}
+
+.world-map-tools :is(select, button) {
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 29px;
+	padding: 4px 7px;
+	border: 1px solid #b7c9e7;
+	border-radius: 7px;
+	background: #e6edf9;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.world-map-tools button[aria-pressed='true'] {
+	border-color: #385d94;
+	background: #456fa8;
+	color: white;
+}
+
+.world-map-tools :focus-visible {
+	outline: 2px solid #366ab4;
+	outline-offset: -2px;
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	:host {
+		position: fixed !important;
+		inset: 0 0 0 auto !important;
+		width: min(900px, 92vw);
+		height: 100dvh;
+	}
+
+	#WorldMap .border {
+		padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+		border-radius: 11px 0 0 11px;
+	}
 }

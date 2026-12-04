@@ -1,61 +1,47 @@
 :host {
-	position: fixed !important;
-	inset: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
-		max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
-	margin: auto;
-	width: min(470px, calc(100% - 24px));
-	height: min(410px, calc(100% - 24px));
-	color: #26384b;
-	font: 13px Arial, sans-serif;
-}
-
-#ReadRodex {
-	box-sizing: border-box;
-	display: grid;
-	grid-template-rows: auto minmax(0, 1fr);
-	height: 100%;
-	overflow: hidden;
-	border: 1px solid #9eb3c8;
-	border-radius: 14px;
-	background: #f5f8fa;
-	box-shadow: 0 10px 30px #16283a50;
-}
-
-.attachment-row {
-	display: flex;
-	align-items: center;
-	gap: 8px;
+	--mail-width: 570px;
+	--mail-height: 475px;
+	z-index: 2010 !important;
 }
 
 .message-scroll {
-	padding: 10px 14px;
-	min-height: 0;
-	overflow: auto;
-	overscroll-behavior: contain;
-	touch-action: pan-y;
+	margin: 9px;
+	padding: 10px;
+	border: 1px solid var(--mail-border);
+	border-radius: 11px;
+	background: var(--mail-field);
 }
 
 .title-text {
 	margin: 0 0 4px;
-	font-size: 18px;
+	font-size: 1.25em;
 	overflow-wrap: anywhere;
 }
 
 .name, .sent-date {
 	margin: 4px 0;
-	color: #52677e;
+	color: var(--mail-muted);
 	overflow-wrap: anywhere;
 }
 
 .content-text {
+	margin: 9px 0 7px;
+	padding-top: 8px;
+	border-top: 1px solid var(--mail-border);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
 
 .attachment-row {
-	justify-content: space-between;
+	display: flex;
 	flex-wrap: wrap;
-	margin-top: 6px;
+	justify-content: space-between;
+	align-items: center;
+	gap: 7px;
+	margin-top: 5px;
+	padding: 6px;
+	border-radius: 7px;
+	background: var(--mail-raised);
 }
 
 .attachment-row:has(> :first-child:empty):has(> button[hidden]) {
@@ -70,44 +56,59 @@
 
 .item {
 	position: relative;
-	width: 30px;
-	height: 30px;
+	box-sizing: border-box;
+	width: 34px;
+	height: 34px;
+	border: 1px solid var(--mail-border);
 	border-radius: 6px;
-	background: #e7eff7;
+	background: var(--mail-field);
 }
 
 .item .icon {
 	width: 100%;
 	height: 100%;
 	background: center no-repeat;
+	image-rendering: pixelated;
 }
 
 .item .amount {
 	position: absolute;
-	right: 1px;
+	right: 2px;
 	bottom: 0;
 	font-size: 10px;
 }
 
-#ReadRodex button:where(:not(.close)) {
-	min-height: 32px;
-	padding: 4px 8px;
-	border: 1px solid #c6d3de;
-	border-radius: 7px;
-	background: #fff;
-	color: inherit;
-	font: inherit;
-	cursor: pointer;
+#ReadRodex {
+	position: relative;
 }
 
-#ReadRodex .claim:not(:disabled) {
-	background: #f6d991;
-	border-color: #bd9441;
-	font-weight: 700;
+.delete-confirm {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	padding: 8px;
+	background: #0c173338;
 }
 
-#ReadRodex button:disabled {
-	background: #e4eaf0;
-	color: #617589;
-	cursor: default;
+.delete-confirm-card {
+	box-sizing: border-box;
+	width: min(300px, 100%);
+	padding: 9px;
+	border: 1px solid var(--mail-border);
+	border-radius: 10px;
+	background: var(--mail-surface);
+	box-shadow: 0 3px 10px #21365c38;
+}
+
+.delete-confirm-card h3 {
+	margin: 0 0 9px;
+	font-size: 1em;
+}
+
+.delete-confirm-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 5px;
 }

@@ -25,8 +25,6 @@
 	--panel: var(--character-sheet-panel);
 	--border: var(--character-sheet-border);
 	--accent: var(--character-sheet-accent);
-	--close-size: clamp(27px, 7dvh, 40px);
-	--title-size: clamp(16px, 4dvh, 24px);
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
@@ -42,22 +40,16 @@
 	display: none !important;
 }
 
-:is(#EquipmentV3, #EquipmentV4).equipment-window .status-header {
-	flex: none;
-	box-sizing: border-box;
-	width: 100%;
-	height: auto;
-	border-radius: 14px 14px 0 0;
-	background: #adc2e2;
+.equipment-window .popup-heading {
+	border-start-start-radius: inherit;
+	border-start-end-radius: inherit;
 }
 
 .equipment-logo {
-	position: absolute;
-	z-index: 1;
-	inset-inline-start: clamp(10px, 2.5vw, 38px);
-	inset-block-end: 3px;
+	flex: none;
 	width: clamp(70px, 8vw, 112px);
-	pointer-events: none;
+	height: min(44px, calc(var(--popup-heading-height) - 6px));
+	object-fit: contain;
 }
 
 :is(#EquipmentV3, #EquipmentV4).equipment-window .panel {
@@ -421,7 +413,6 @@
 	.equipment-stage #general .shield { grid-area: 3 / 3; }
 	.equipment-stage #general .shoes { grid-area: 4 / 3; }
 	.equipment-stage #general .accessory2 { grid-area: 5 / 3; }
-
 }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 540px) {
@@ -432,7 +423,12 @@
 		background-image: none;
 	}
 
-	#equipment-heading::before, #equipment-heading::after, .equipment-logo { display: none; }
+	#equipment-heading::before, #equipment-heading::after, .equipment-window .popup-heading {
+	border-start-start-radius: inherit;
+	border-start-end-radius: inherit;
+}
+
+.equipment-logo { display: none; }
 	.equipment-stage { --gear-size: clamp(36px, 11.3dvh, 48px); gap: 5px; padding: 6px; }
 	:is(#EquipmentV3, #EquipmentV4).equipment-window .equipment-stage table {
 		grid-template-columns: var(--gear-size) minmax(0, 1fr) var(--gear-size);
@@ -463,8 +459,6 @@
 	}
 
 	:is(#EquipmentV3, #EquipmentV4).equipment-window {
-		--close-size: 34px;
-		--title-size: 16px;
 		height: 100dvh;
 		max-height: none;
 		padding-inline-end: env(safe-area-inset-right, 0px);
@@ -478,12 +472,6 @@
 	}
 
 	.equipment-stage { --gear-size: clamp(32px, 11dvh, 48px); }
-
-	:is(#EquipmentV3, #EquipmentV4).equipment-window .status-header {
-		justify-items: start;
-		padding: env(safe-area-inset-top, 0px) 44px 0 8px;
-		border-radius: 10px 0 0 0;
-	}
 }
 
 @media (orientation: portrait) and (max-width: 600px) {
@@ -495,11 +483,6 @@
 	:is(#EquipmentV3, #EquipmentV4).equipment-window {
 		height: 100dvh;
 		max-height: none;
-		border-radius: 0;
-	}
-
-	:is(#EquipmentV3, #EquipmentV4).equipment-window .status-header {
-		padding-block-start: env(safe-area-inset-top, 0px);
 		border-radius: 0;
 	}
 }

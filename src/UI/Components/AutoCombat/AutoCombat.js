@@ -17,12 +17,18 @@ import SkillList from 'UI/Components/SkillList/SkillList.js';
 import AutoLoot from 'UI/Components/AutoLoot/AutoLoot.js';
 import GUIComponent from 'UI/GUIComponent.js';
 import UIManager from 'UI/UIManager.js';
-import htmlText from './AutoCombat.html?raw&v=selfbuff1';
-import cssText from './AutoCombat.css?raw&v=combat2';
+import htmlText from './AutoCombat.html?raw';
+import cssText from './AutoCombat.css?raw';
+import { centerPanel, keepPanelInViewport, RPG_WINDOW_LAYER } from '../RpgPanel.js';
 
 const AutoCombat = new GUIComponent('AutoCombat', cssText);
 AutoCombat.render = () => htmlText;
+AutoCombat.captureKeyEvents = true;
+AutoCombat.setStackLayer?.(RPG_WINDOW_LAYER);
+// Keep the browser's native touch scrolling for the settings and option lists.
+AutoCombat._setupScrollbars = function setupScrollbars() {};
 let running = false, mapReady = false, timer = null, lastAttack = 0, lastSkill = 0, lastPotion = 0, lastTarget = 0;
+let queuedAttack = null;
 let settings = {}, skillIndex = 0, origin = null, lastRoam = 0;
 const buffAttempts = new Map();
 let lastBuffCast = 0;
@@ -62,7 +68,13 @@ function state(message) { if (AutoCombat._host) root().querySelector('.status').
 function selectedItem(id) { return Inventory.getItemById(Number(id)); }
 function useItem(id) { const item = selectedItem(id); if (!item || item.count <= 0) return false; Inventory.useItem(item); return true; }
 function syncButtons() { if (!AutoCombat._host) return; root().querySelector('.start').disabled = running; root().querySelector('.stop').disabled = !running; }
-function stop(message = 'Stopped') { transitioning = false; awaitingFly = false; running = false; clearInterval(timer); timer = null; Session.moveAction = null; targetProgress = null; blockedTargets.clear(); buffAttempts.clear(); lastBuffCast = 0; syncButtons(); state(message); }
+function clearAttack(sendCancel = false) {
+ if (queuedAttack && Session.moveAction === queuedAttack) Session.moveAction = null;
+ if (sendCancel && lastTarget && mapReady && Session.Playing) Network.sendPacket(new PACKET.CZ.CANCEL_LOCKON());
+ queuedAttack = null;
+ lastTarget = lastAttack = 0;
+}
+function stop(message = 'Stopped') { clearAttack(true); transitioning = false; awaitingFly = false; running = false; clearInterval(timer); timer = null; targetProgress = null; blockedTargets.clear(); buffAttempts.clear(); lastBuffCast = 0; syncButtons(); state(message); }
 function healthPercent(life, name) { const current = life?.[name], max = life?.[name + '_max']; return max > 0 && current >= 0 ? 100 * current / max : null; }
 function normalizeMap(map) {
  return String(map || '').replace(/\.(?:gat|rsw)$/i, '').toLowerCase();
@@ -89,6 +101,7 @@ function tick() {
   return;
  }
  if (settings.fly && hp !== null && hp < settings.flyThreshold && now - lastFly >= 15000) {
+  clearAttack(true);
   if (!useItem(601)) { stop('Stopped: no Fly Wings'); return; }
   awaitingFly = true; flyRequestedAt = now; lastFly = now; state('Waiting for Fly Wing'); return;
  }
@@ -104,17 +117,22 @@ function tick() {
    if (!skill || !skill.level || status === undefined || !(skill.type & (4 | 16))) { stop('Stopped: selected buff unavailable'); return; }
    if (StatusIcons.hasStatus(status) || now - (buffAttempts.get(id) || 0) < 6000) continue;
    buffAttempts.set(id, now); lastBuffCast = now;
+   clearAttack(true);
    SkillList.onUseSkill(id, Math.min(settings.buffLevel, skill.level), player.GID);
    state('Running: casting self buff'); return;
   }
  }
  for (const [gid, until] of blockedTargets) if (now >= until) blockedTargets.delete(gid);
  const entities = []; EntityManager.forEach(entity => { if (!blockedTargets.has(entity.GID)) entities.push(entity); });
- const target = closestAllowed(entities, player, origin, settings.radius, settings.monsters, entity => {
+ const hasAllowedPath = entity => {
   const route = []; const count = PathFinding.search(player.position[0] | 0, player.position[1] | 0, entity.position[0] | 0, entity.position[1] | 0, 0, route);
   return pathWithinRadius(route, count, origin, settings.radius);
- });
+ };
+ const current = lastTarget ? entities.find(entity => entity.GID === lastTarget) : null;
+ const target = (current && closestAllowed([current], player, origin, settings.radius, settings.monsters, hasAllowedPath)) ||
+  closestAllowed(entities, player, origin, settings.radius, settings.monsters, hasAllowedPath);
  if (!target) {
+  clearAttack(true);
   state('Running: roaming for monsters');
   if (player.action === player.ACTION.WALK || now - lastRoam < 3500) return;
   lastRoam = now;
@@ -138,7 +156,7 @@ function tick() {
  } else if (px !== targetProgress.x || py !== targetProgress.y || (targetHP !== null && targetHP !== targetProgress.hp) || hitTick !== targetProgress.hitTick || target.action === target.ACTION.HURT) {
   Object.assign(targetProgress, { x: px, y: py, hp: targetHP, hitTick, since: now });
  } else if (now - targetProgress.since >= 12000) {
-  blockedTargets.set(target.GID, now + 15000); targetProgress = null; Session.moveAction = null; lastTarget = 0;
+  blockedTargets.set(target.GID, now + 15000); targetProgress = null; clearAttack(true);
   state('Running: skipping unreachable monster'); return;
  }
  if (settings.skill && now - lastSkill >= settings.interval * 1000) {
@@ -146,18 +164,25 @@ function tick() {
   if (!skill || !skill.level || !(skill.type & 1)) { stop('Stopped: selected skill unavailable'); return; }
   const skillPath = []; const skillRange = (skill.attackRange || player.attack_range || 1) + 1;
   const skillCount = PathFinding.search(player.position[0] | 0, player.position[1] | 0, target.position[0] | 0, target.position[1] | 0, skillRange, skillPath);
-  if (!pathWithinRadius(skillPath, skillCount, origin, settings.radius)) { blockedTargets.set(target.GID, now + 15000); targetProgress = null; return; }
+  if (!pathWithinRadius(skillPath, skillCount, origin, settings.radius)) { blockedTargets.set(target.GID, now + 15000); targetProgress = null; clearAttack(true); return; }
+  clearAttack(true);
   SkillList.onUseSkill(skill.SKID, Math.min(settings.level, skill.level), target.GID);
   skillIndex++; lastSkill = now; state('Running: using skill'); return;
  }
- if (target.GID === lastTarget && now - lastAttack < 1200) return;
+ if (target.GID === lastTarget) {
+  const retryDelay = Math.max(1200, (player.attack_speed || 0) * 3);
+  const recentHit = player.lastNormalAttackTarget === lastTarget && now - player.lastNormalAttackAt < retryDelay;
+  const approaching = queuedAttack && Session.moveAction === queuedAttack && player.action === player.ACTION.WALK;
+  if (recentHit || approaching || now - lastAttack < retryDelay) return;
+ }
  const path = [];
  const count = PathFinding.search(player.position[0] | 0, player.position[1] | 0, target.position[0] | 0, target.position[1] | 0, player.attack_range + 1, path);
- if (!pathWithinRadius(path, count, origin, settings.radius)) { blockedTargets.set(target.GID, now + 15000); targetProgress = null; return; }
+ if (!pathWithinRadius(path, count, origin, settings.radius)) { blockedTargets.set(target.GID, now + 15000); targetProgress = null; clearAttack(true); return; }
  const attack = PACKETVER.value >= 20180307 ? new PACKET.CZ.REQUEST_ACT2() : new PACKET.CZ.REQUEST_ACT();
- attack.action = 0; attack.targetGID = target.GID;
+ clearAttack(count >= 2);
+ attack.action = 7; attack.targetGID = target.GID;
  if (count < 2) Network.sendPacket(attack);
- else { Session.moveAction = attack; const move = PACKETVER.value >= 20180307 ? new PACKET.CZ.REQUEST_MOVE2() : new PACKET.CZ.REQUEST_MOVE(); move.dest[0] = path[(count - 1) * 2]; move.dest[1] = path[(count - 1) * 2 + 1]; Network.sendPacket(move); }
+ else { queuedAttack = Session.moveAction = attack; const move = PACKETVER.value >= 20180307 ? new PACKET.CZ.REQUEST_MOVE2() : new PACKET.CZ.REQUEST_MOVE(); move.dest[0] = path[(count - 1) * 2]; move.dest[1] = path[(count - 1) * 2 + 1]; Network.sendPacket(move); }
  lastTarget = target.GID; lastAttack = now; state('Running: attacking');
 }
 function renderMonsters() {
@@ -176,20 +201,82 @@ function renderMonsters() {
  for (const [id, name] of entries) { const option = new Option(name, String(id)); option.selected = chosenMonsters.has(id); list.add(option); }
  root().querySelector('.monster-availability').textContent = monsters.size ? `${monsters.size} monster types on this map` : 'No known monsters on this map';
  root().querySelector('.monster-count').textContent = `${chosenMonsters.size} selected`;
+ renderMonsterCards();
+}
+
+function renderMonsterCards() {
+ const r = root();
+ const cards = r.querySelector('.monster-cards');
+ const list = r.querySelector('.monster-list');
+ cards.replaceChildren();
+ for (const option of list.options) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'monster-card';
+  button.classList.toggle('selected', option.selected);
+  button.setAttribute('aria-pressed', String(option.selected));
+  const name = document.createElement('span');
+  name.textContent = option.textContent;
+  button.append(name);
+  button.addEventListener('click', () => {
+   option.selected = !option.selected;
+   list.dispatchEvent(new Event('change', { bubbles: true }));
+   renderMonsterCards();
+  });
+  cards.append(button);
+ }
+}
+
+function renderSkillChoices(select, list) {
+	const buttons = Array.from(select.options, option => {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = option.textContent;
+		button.setAttribute('aria-pressed', String(option.selected));
+		button.addEventListener('click', () => {
+			option.selected = !option.selected;
+			button.setAttribute('aria-pressed', String(option.selected));
+			select.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+		return button;
+	});
+	list.replaceChildren(...buttons);
+}
+
+function updateSelectionSummaries() {
+ const r = root();
+ for (const [selector, summary, empty] of [
+  ['.skill', '.skill-summary', 'No skills selected'],
+  ['.buffs', '.buff-summary', 'No buffs selected']
+ ]) {
+  const selected = [...r.querySelector(selector).selectedOptions];
+  r.querySelector(summary).textContent = selected.length ? `${selected.length} selected` : empty;
+ }
 }
 function updateOptions() {
  root().querySelector('.monster-options').hidden = root().querySelector('.monster-mode').value !== 'selected';
- for (const [checkbox, section] of [['.auto-skill','.skill-options'],['.auto-buff','.buff-options'],['.auto-recovery','.recovery-options'],['.auto-fly','.fly-options']]) root().querySelector(section).hidden = !root().querySelector(checkbox).checked;
+ for (const radio of root().querySelectorAll('[name="target-mode"]')) {
+  radio.checked = radio.value === root().querySelector('.monster-mode').value;
+ }
+ for (const [checkbox, section] of [['.auto-skill','.skill-options'],['.auto-buff','.buff-options'],['.auto-recovery','.recovery-options'],['.auto-fly','.fly-options']]) {
+  if (!root().querySelector(checkbox).checked) root().querySelector(section).hidden = true;
+ }
 }
 function populate() {
  const r = root(), skills = r.querySelector('.skill'), buffs = r.querySelector('.buffs'), potions = r.querySelector('.potion');
  const oldSkills = new Set(saved.skillIds || []), oldPotion = String(saved.potion || '');
  skills.replaceChildren(); buffs.replaceChildren();
- const skillRoot = SkillList._host && SkillList.getRoot();
- const ids = new Set();
- skillRoot?.querySelectorAll('.skill[data-index]').forEach(el => ids.add(Number(el.dataset.index)));
- for (const id of ids) { const skill = SkillList.getSkillById(id); if (skill?.level > 0 && (skill.type & 1)) skills.add(new Option(`${DB.getSkillName(id)} (Lv ${skill.level})`, String(id))); }
- for (const id of ids) { const skill = SkillList.getSkillById(id); if (SelfBuffs[id] !== undefined && skill?.level > 0 && (skill.type & (4 | 16))) buffs.add(new Option(`${DB.getSkillName(id)} (Lv ${skill.level})`, String(id))); }
+ const learnedSkills = SkillList.getLearnedSkills?.() || [];
+ for (const skill of learnedSkills) {
+  const id = skill.SKID;
+  const label = `${DB.getSkillName(id)} (Lv ${skill.level})`;
+  if (skill.type & 1) {
+   skills.add(new Option(label, String(id)));
+  }
+  if (SelfBuffs[id] !== undefined && (skill.type & (4 | 16))) {
+   buffs.add(new Option(label, String(id)));
+  }
+ }
  potions.replaceChildren(new Option('Select a recovery item', ''));
  const found = new Set();
  for (const item of Inventory.list || []) { if (item.type !== 0 || item.count <= 0 || found.has(item.ITID)) continue; found.add(item.ITID); potions.add(new Option(DB.getItemName(item), String(item.ITID))); }
@@ -199,11 +286,68 @@ function populate() {
  for (const id of oldSkills) if (![...skills.options].some(option => option.value === String(id))) skills.add(new Option(`Unavailable skill #${id}`, String(id)));
  if (oldPotion && ![...potions.options].some(option => option.value === oldPotion)) potions.add(new Option(`Unavailable item #${oldPotion}`, oldPotion));
  for (const option of skills.options) option.selected = oldSkills.has(option.value); potions.value = oldPotion;
+ for (const list of r.querySelectorAll('.combat-choice-list')) {
+  renderSkillChoices(r.querySelector(list.dataset.choiceSource), list);
+ }
+ updateSelectionSummaries();
 }
 AutoCombat.init = function init() {
- const r = root(); this.draggable('.titlebar');
+ const r = root();
+ this.draggable('.titlebar');
+ keepPanelInViewport(this._host, () => this._host.style.display !== 'none');
+
+ const backdrop = r.querySelector('.auto-combat-backdrop');
+ for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'wheel']) {
+  backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+ }
+ const content = r.querySelector('.content');
+ for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  content.addEventListener(type, event => event.stopPropagation(), { passive: true });
+ }
+ r.querySelector('.close').addEventListener('mousedown', event => event.stopPropagation());
  r.querySelector('.auto-loot').addEventListener('change', event => AutoLoot.setEnabled(event.target.checked));
  r.querySelector('.monster-mode').addEventListener('change', updateOptions);
+ for (const radio of r.querySelectorAll('[name="target-mode"]')) {
+  radio.addEventListener('change', () => {
+   r.querySelector('.monster-mode').value = radio.value;
+   updateOptions();
+   savePreferences();
+  });
+ }
+ r.querySelector('.choose-monsters').addEventListener('click', () => {
+  r.querySelector('.monster-mode').value = 'selected';
+  updateOptions();
+  savePreferences();
+ });
+ for (const [buttonSelector, checkboxSelector, sectionSelector] of [
+  ['.choose-skills', '.auto-skill', '.skill-options'],
+  ['.choose-buffs', '.auto-buff', '.buff-options'],
+  ['.choose-recovery', '.auto-recovery', '.recovery-options'],
+  ['.choose-fly', '.auto-fly', '.fly-options']
+ ]) {
+  r.querySelector(buttonSelector).addEventListener('click', () => {
+   const checkbox = r.querySelector(checkboxSelector);
+   const section = r.querySelector(sectionSelector);
+   if (!checkbox.checked) {
+    checkbox.checked = true;
+    section.hidden = false;
+   } else {
+    section.hidden = !section.hidden;
+   }
+   savePreferences();
+  });
+ }
+ for (const selector of ['.skill', '.buffs']) {
+  r.querySelector(selector).addEventListener('change', updateSelectionSummaries);
+ }
+ r.querySelector('.content').addEventListener('click', event => {
+  const button = event.target.closest('[data-step]');
+  if (!button) return;
+  const input = r.querySelector(button.dataset.step);
+  const value = Number(input.value) + Number(button.dataset.direction);
+  input.value = Math.max(Number(input.min), Math.min(Number(input.max), value));
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+ });
  r.querySelector('.content').addEventListener('change', event => { if (!event.target.matches('.auto-loot, .monster-search')) savePreferences(); });
  r.querySelector('.content').addEventListener('input', event => { if (event.target.matches('input[type=number]')) savePreferences(); });
  r.querySelector('.monster-search').addEventListener('input', renderMonsters);
@@ -212,6 +356,9 @@ AutoCombat.init = function init() {
   r.querySelector('.monster-count').textContent = `${chosenMonsters.size} selected`;
  });
  r.querySelector('.close').addEventListener('click', () => { this._host.style.display = 'none'; });
+ r.querySelector('.cancel').addEventListener('click', () => {
+  this._host.style.display = 'none';
+ });
  for (const selector of ['.auto-skill','.auto-buff','.auto-recovery','.auto-fly']) r.querySelector(selector).addEventListener('change', updateOptions);
  r.querySelector('.stop').addEventListener('click', () => stop());
  r.querySelector('.start').addEventListener('click', () => {
@@ -229,11 +376,48 @@ AutoCombat.init = function init() {
  });
  updateOptions(); syncButtons();
 };
-AutoCombat.onAppend = function onAppend() { loadPreferences(); this._host.style.left = '220px'; this._host.style.top = '150px'; this._host.style.display = 'none'; root().querySelector('.auto-loot').checked = AutoLoot.getEnabled(); updateOptions(); syncButtons(); };
-AutoCombat.toggle = function toggle() { if (this._host.style.display === 'none') { root().querySelector('.auto-loot').checked = AutoLoot.getEnabled(); syncButtons(); populate(); renderMonsters(); this._host.style.display = ''; this.focus(); } else this._host.style.display = 'none'; };
+AutoCombat.onAppend = function onAppend() {
+	loadPreferences();
+	this._host.style.display = 'none';
+	root().querySelector('.auto-loot').checked = AutoLoot.getEnabled();
+	updateOptions();
+	syncButtons();
+};
+
+AutoCombat.toggle = function toggle() {
+	if (this._host.style.display !== 'none') {
+		this._host.style.display = 'none';
+		return;
+	}
+
+	root().querySelector('.auto-loot').checked = AutoLoot.getEnabled();
+	syncButtons();
+	populate();
+	renderMonsters();
+	this._host.style.display = '';
+	centerPanel(this._host);
+	this.focus();
+};
+
+AutoCombat.onKeyDown = function onKeyDown(event) {
+	if (this._host.style.display === 'none') {
+		return;
+	}
+
+	if (event.key === 'Escape') {
+		event.stopImmediatePropagation();
+		this.toggle();
+		return false;
+	}
+
+	if (this.isEditableFocused()) {
+		event.stopImmediatePropagation();
+	}
+};
+
 AutoCombat.stop = function () { stop(); };
 AutoCombat.mapLoading = function (nextMap) {
- mapReady = false; lastTarget = 0;
+ mapReady = false; clearAttack();
  transitioning = running && normalizeMap(nextMap) && normalizeMap(nextMap) === normalizeMap(MapRenderer.currentMap);
  if (running && !transitioning) stop('Stopped: map changed');
  else if (transitioning) { Session.moveAction = null; state('Waiting for teleport'); }

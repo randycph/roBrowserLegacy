@@ -37,3 +37,30 @@
 #ContextMenu .menu div:hover {
 	background-color: #739cef;
 }
+
+:host([data-party-menu]) #ContextMenu .menu {
+	max-width: calc(100vw - 8px);
+	max-height: calc(100dvh - 8px);
+	padding: 4px;
+	overflow-y: auto;
+	border: 1px solid #b7c9e7;
+	border-radius: 8px;
+	background: #eef3fc;
+	box-shadow: 0 3px 10px #21365c38;
+	font: 600 13px/1.25 Arial, sans-serif;
+}
+
+:host([data-party-menu]) #ContextMenu .menu div {
+	box-sizing: border-box;
+	height: auto;
+	min-height: 28px;
+	padding: 5px 8px;
+	border-radius: 5px;
+	color: #152b52;
+	white-space: normal;
+	cursor: pointer;
+}
+
+:host([data-party-menu]) #ContextMenu .menu div:hover {
+	background: #d5e4f8;
+}

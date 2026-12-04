@@ -31,8 +31,6 @@
 	--border: var(--character-sheet-border);
 	--accent: var(--character-sheet-accent);
 	--adjust-size: clamp(30px, 4.1dvh, 36px);
-	--close-size: clamp(27px, 7dvh, 40px);
-	--title-size: clamp(16px, 4dvh, 24px);
 	--inset: clamp(10px, 3vw, 26px);
 	position: relative;
 	display: grid;
@@ -311,17 +309,10 @@
 	:host(:not(.stats-embedded)) .character-status {
 		--inset: 10px;
 		--adjust-size: clamp(28px, 7.5dvh, 44px);
-		--close-size: clamp(28px, 8.7dvh, 34px);
-		--title-size: 16px;
 		height: 100dvh;
 		max-height: none;
 		border-radius: 10px 0 0 10px;
 		padding-inline-end: env(safe-area-inset-right, 0px);
-	}
-
-	:host(:not(.stats-embedded)) .status-header {
-		justify-items: start;
-		padding: env(safe-area-inset-top, 0px) 44px 0 var(--inset);
 	}
 
 	:host(:not(.stats-embedded)) .status-scroll {

@@ -11,7 +11,6 @@ import Client from 'Core/Client.js';
 import Configs from 'Core/Configs.js';
 import Preferences from 'Core/Preferences.js';
 import KEYS from 'Controls/KeyEventHandler.js';
-import Renderer from 'Renderer/Renderer.js';
 import MapRenderer from 'Renderer/MapRenderer.js';
 import UIManager from 'UI/UIManager.js';
 import GUIComponent from 'UI/GUIComponent.js';
@@ -28,12 +27,15 @@ import {
 } from './WorldMapMonsterTooltip.js';
 import { renderWorldMapServiceOverlay, clearWorldMapServiceOverlay } from './WorldMapServiceOverlay.js';
 import { getNavigationRoute } from '../Navigation/NavigationRouteState.js';
+import { centerPanel, RPG_WINDOW_LAYER } from '../RpgPanel.js';
+import PrivateAirship from 'UI/Components/PrivateAirship/PrivateAirship.js';
 
 /**
  * Create Component
  */
 const WorldMap = new GUIComponent('WorldMap', cssText);
 WorldMap.responsiveMode = 'fixed';
+WorldMap.setStackLayer(RPG_WINDOW_LAYER);
 
 WorldMap.render = () => htmlText;
 
@@ -63,11 +65,8 @@ let _routeListenerAttached = false;
 const _worldRouteIconURI = {};
 
 // Sizing params
-const C_TITLEBARHEIGHT = 17;
 const C_BASEWIDTH = 1280;
 const C_BASEHEIGHT = 1024;
-const C_ASPECTX = 5;
-const C_ASPECTY = 4;
 
 /**
  * Initialize UI
@@ -75,20 +74,16 @@ const C_ASPECTY = 4;
 WorldMap.init = function init() {
 	const root = this.getRoot();
 
-	const bases = root.querySelectorAll('.titlebar .base');
-	bases.forEach(el => el.addEventListener('mousedown', stopPropagation));
-
-	const selectEl = root.querySelector('.titlebar select');
-	if (selectEl) selectEl.addEventListener('change', onSelect);
-
-	const toggleBtn = root.querySelector('.titlebar .togglemaps');
-	if (toggleBtn) toggleBtn.addEventListener('click', onToggleMaps);
-
-	const showLvlBtn = root.querySelector('.titlebar .showlvl');
-	if (showLvlBtn) showLvlBtn.addEventListener('click', onShowLVL);
-
-	const closeBtn = root.querySelector('.titlebar .close');
-	if (closeBtn) closeBtn.addEventListener('click', onClose);
+	const backdrop = root.querySelector('.world-map-backdrop');
+	for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'wheel']) {
+		backdrop.addEventListener(type, event => event.stopPropagation(), { passive: true });
+	}
+	const map = root.querySelector('.map');
+	new ResizeObserver(resizeMap).observe(map);
+	root.querySelector('#WorldMaps').addEventListener('change', onSelect);
+	root.querySelector('.togglemaps').addEventListener('click', onToggleMaps);
+	root.querySelector('.showlvl').addEventListener('change', onShowLVL);
+	root.querySelector('.close').addEventListener('click', onClose);
 
 	const content = root.querySelector('.map .content');
 	if (content) {
@@ -118,7 +113,7 @@ function setMapList() {
 
 function onSelect() {
 	const root = WorldMap.getRoot();
-	selectMap(root.querySelector('.titlebar select').value);
+	selectMap(root.querySelector('#WorldMaps').value);
 }
 
 /**
@@ -155,27 +150,18 @@ function selectMap(name = null) {
  */
 function resizeMap() {
 	const root = WorldMap.getRoot();
-	clearWorldMapServiceState();
 	const mapContainer = root.querySelector('.map-view');
-	if (!mapContainer) return;
+	const frame = root.querySelector('.map');
+	if (!mapContainer || !frame.clientWidth || !frame.clientHeight) return;
 
-	const currentwidth = (typeof Renderer !== 'undefined' && Renderer.width) || window.innerWidth;
-	const currentheight =
-		((typeof Renderer !== 'undefined' && Renderer.height) || window.innerHeight) - C_TITLEBARHEIGHT;
-
-	// Keep the official 5:4 world-map aspect.  Do not stretch the background to
-	// widescreen, otherwise all official route/search tiles look distorted and
-	// positions no longer match kRO's World View UI.
-	const xmult = currentwidth / C_BASEWIDTH;
-	const ymult = currentheight / C_BASEHEIGHT;
-
-	let mult = xmult;
-	if (currentwidth / C_ASPECTX > currentheight / C_ASPECTY) {
-		mult = ymult;
-	}
-
-	mapContainer.style.width = C_BASEWIDTH * mult + 'px';
-	mapContainer.style.height = C_BASEHEIGHT * mult + 'px';
+	const scale = Math.min(frame.clientWidth / C_BASEWIDTH, frame.clientHeight / C_BASEHEIGHT);
+	const width = `${Math.floor(C_BASEWIDTH * scale)}px`;
+	const height = `${Math.floor(C_BASEHEIGHT * scale)}px`;
+	if (mapContainer.style.width === width && mapContainer.style.height === height) return;
+	clearWorldMapServiceState();
+	hideTooltip();
+	mapContainer.style.width = width;
+	mapContainer.style.height = height;
 }
 
 /**
@@ -986,6 +972,9 @@ function createWorldMapView(map, imgData) {
 			mapView.appendChild(el);
 		}
 	}
+	if (WorldMap.showAllMaps) {
+		mapView.querySelectorAll('.section').forEach(section => section.classList.add('allmapvisible'));
+	}
 	worldmap.appendChild(mapView);
 	renderNavigationRouteOverlay(mapView, map);
 	container.innerHTML = '';
@@ -1124,8 +1113,7 @@ WorldMap.onAppend = function onAppend() {
 	// resize map container & add sections
 	if (this._host.style.display !== 'none') selectMap();
 
-	this._host.style.top = '0px';
-	this._host.style.left = '0px';
+	if (this._host.style.display !== 'none') centerPanel(this._host);
 };
 
 WorldMap.onRemove = function onRemove() {
@@ -1149,35 +1137,38 @@ WorldMap.onRemove = function onRemove() {
 /**
  * Show/Hide UI
  */
-WorldMap.toggle = function toggle() {
-	const isVisible = this._host.style.display !== 'none';
-	if (isVisible) {
-		clearWorldMapServiceState();
-		this._host.style.display = 'none';
-		hideTooltip();
-	} else {
+WorldMap.show = function show() {
+	if (!this._host?.isConnected) this.append();
+	if (this._host.style.display === 'none') {
 		this._host.style.display = '';
-		selectMap();
-		this.focus();
+		selectMap(this.getRoot().querySelector('#WorldMaps').value);
+	}
+	centerPanel(this._host);
+	this.focus();
+};
+
+WorldMap.toggle = function toggle() {
+	if (this._host?.isConnected && this._host.style.display !== 'none') {
+		onClose();
+	} else {
+		this.show();
 	}
 };
 
 WorldMap.captureKeyEvents = true;
 
 WorldMap.onKeyDown = function onKeyDown(event) {
-	if (this.isEditableFocused()) {
-		if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
-			this.toggle();
-			event.stopImmediatePropagation();
-			return false;
-		}
+	if (this._host.style.display === 'none') return;
+	if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
+		const nav = Navigation._host;
+		if (PrivateAirship.__active || (nav?.isConnected && nav.style.display !== 'none' &&
+			Number(nav.style.zIndex) > Number(this._host.style.zIndex))) return;
+		onClose();
 		event.stopImmediatePropagation();
-		return true;
+		return false;
 	}
 
-	if ((event.which === KEYS.ESCAPE || event.key === 'Escape') && this._host.style.display !== 'none') {
-		this.toggle();
-	}
+	if (this.isEditableFocused()) event.stopImmediatePropagation();
 };
 
 /**
@@ -1254,52 +1245,20 @@ function showPartyMembers() {
 /**
  * Toggle all maps
  */
-function onToggleMaps() {
+function onToggleMaps(event) {
 	const root = WorldMap.getRoot();
-	if (WorldMap.showAllMaps) {
-		root.querySelectorAll('.worldmap .section').forEach(el => el.classList.remove('allmapvisible'));
-		WorldMap.showAllMaps = false;
-	} else {
-		root.querySelectorAll('.worldmap .section').forEach(el => el.classList.add('allmapvisible'));
-		WorldMap.showAllMaps = true;
+	WorldMap.showAllMaps = !WorldMap.showAllMaps;
+	event.currentTarget.setAttribute('aria-pressed', String(WorldMap.showAllMaps));
+	for (const section of root.querySelectorAll('.worldmap .section')) {
+		section.classList.toggle('allmapvisible', WorldMap.showAllMaps);
 	}
 }
 
-/**
- * Show Monster level range
- */
-function onShowLVL() {
-	WorldMap.showLVLMode = !WorldMap.showLVLMode;
+function onShowLVL(event) {
+	WorldMap.showLVLMode = event.currentTarget.checked;
 	const root = WorldMap.getRoot();
-
-	Client.loadFile(DB.INTERFACE_PATH + 'checkbox_' + (WorldMap.showLVLMode ? '1' : '0') + '.bmp', function (data) {
-		const btn = root.querySelector('.showlvl');
-		if (btn) btn.style.backgroundImage = 'url(' + data + ')';
-	});
-
-	const worldmapEl = root.querySelector('.worldmap');
-	if (worldmapEl) {
-		if (!WorldMap.showLVLMode) {
-			worldmapEl.classList.remove('show-lvls');
-		} else {
-			worldmapEl.classList.add('show-lvls');
-		}
-	}
-
-	// Update an already-visible hover card immediately. Unchecking restores
-	// the original minimap/name/map-code-only card without moving the pointer.
-	if (_hoveredSection) {
-		showTooltip(_hoveredSection);
-	}
-}
-
-/**
- * Stop event propagation
- * @param {object} event
- */
-function stopPropagation(event) {
-	event.stopImmediatePropagation();
-	return false;
+	root.querySelector('.worldmap')?.classList.toggle('show-lvls', WorldMap.showLVLMode);
+	if (_hoveredSection) showTooltip(_hoveredSection);
 }
 
 /**

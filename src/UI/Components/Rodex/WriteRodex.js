@@ -12,21 +12,22 @@ import ChatBox from 'UI/Components/ChatBox/ChatBox.js';
 import Session from 'Engine/SessionStorage.js';
 import MonsterTable from 'DB/Monsters/MonsterTable.js';
 import Preferences from 'Core/Preferences.js';
-import Renderer from 'Renderer/Renderer.js';
 import ItemInfo from 'UI/Components/ItemInfo/ItemInfo.js';
 import Client from 'Core/Client.js';
 import UIManager from 'UI/UIManager.js';
 import GUIComponent from 'UI/GUIComponent.js';
-import htmlText from './WriteRodex.html?raw&v=popup-headings';
-import cssText from './WriteRodex.css?raw&v=popup-headings';
+import htmlText from './WriteRodex.html?raw';
+import cssText from './WriteRodex.css?raw';
+import mailWindowCss from './MailWindow.css?raw';
 import InputBox from 'UI/Components/InputBox/InputBox.js';
-import Rodex from 'UI/Components/Rodex/Rodex.js';
+import { trackMailViewport } from 'UI/Components/Rodex/Rodex.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 
 /**
  * Create Component
  */
-const WriteRodex = new GUIComponent('WriteRodex', cssText);
+const WriteRodex = new GUIComponent('WriteRodex', mailWindowCss + cssText);
+WriteRodex.captureKeyEvents = true;
 WriteRodex.list = [];
 WriteRodex.receiver = null;
 WriteRodex.tax = 0;
@@ -57,21 +58,24 @@ WriteRodex.render = () => htmlText;
 /**
  * Initialize Component
  */
-WriteRodex.onAppend = function onAppend() {
+WriteRodex.init = function init() {
 	const root = _root();
-
-	// Bind buttons
-	root.querySelector('.titlebar .close').addEventListener('click', onClickClose);
+	root.querySelector('.close').addEventListener('click', onClickClose);
 	root.querySelector('.send').addEventListener('click', onClickSend);
 	root.querySelector('.value').addEventListener('input', WriteRodex.updateTax);
+	root.querySelector('.validate-name').addEventListener('click', onClickValidateName);
+	root.querySelector('.items').addEventListener('drop', onDrop);
+	root.querySelector('.items').addEventListener('dragover', stopPropagation);
+};
 
-	const rodexTop = Rodex._host ? parseInt(Rodex._host.style.top, 10) || 0 : 0;
-	const rodexLeft = Rodex._host ? parseInt(Rodex._host.style.left, 10) || 0 : 0;
+WriteRodex.onAppend = function onAppend() {
+	trackMailViewport(this._host);
+};
 
-	this._host.style.top = `${Math.min(Math.max(0, rodexTop) - 20, Renderer.height - this._host.offsetHeight)}px`;
-	this._host.style.left = `${Math.min(Math.max(0, rodexLeft) + 330, Renderer.width - this._host.offsetWidth)}px`;
-
-	this.draggable(root.querySelector('.titlebar'));
+WriteRodex.onKeyDown = function onKeyDown(event) {
+	if (this._host.style.display !== 'none' && this.isEditableFocused() && event.key !== 'Escape') {
+		event.stopImmediatePropagation();
+	}
 };
 
 WriteRodex.initData = function initData(pkt) {
@@ -96,7 +100,6 @@ WriteRodex.initData = function initData(pkt) {
 	root.querySelector('.content-text').value = '';
 	root.querySelector('.character-zeny').textContent = `${prettifyZeny(Session.zeny)} Zeny`;
 
-	validateBtn.addEventListener('click', onClickValidateName);
 
 	root.querySelector('.weigth-text').textContent = '0  2000';
 	root.querySelector('.tax-text').textContent = '0';
@@ -106,10 +109,6 @@ WriteRodex.initData = function initData(pkt) {
 	valueInput.max = Session.zeny;
 
 	root.querySelector('.item-list').innerHTML = '';
-
-	const itemsEl = root.querySelector('.items');
-	itemsEl.addEventListener('drop', onDrop);
-	itemsEl.addEventListener('dragover', stopPropagation);
 
 	this._host.style.display = '';
 	this.focus();
@@ -355,6 +354,13 @@ function onClickValidateName(e) {
 	WriteRodex.validateName(name.replace(/^(\$|\%)/, '').replace(/\t/g, ''));
 }
 
+function raiseAttachmentDialog(dialog) {
+	const previousLayer = dialog.stackLayer;
+	if (previousLayer >= 2030) return;
+	dialog.setStackLayer(2030);
+	dialog._host.addEventListener('x_remove', () => dialog.setStackLayer(previousLayer), { once: true });
+}
+
 /**
  * Drop an item from inventory to writerodex
  *
@@ -380,6 +386,7 @@ function onDrop(event) {
 	// Have to specify how much
 	if (item.count > 1) {
 		InputBox.append();
+		raiseAttachmentDialog(InputBox);
 		InputBox.setType('item', false, item.count, item.ITID);
 
 		InputBox.onSubmitRequest = function OnSubmitRequest(count) {
@@ -425,13 +432,14 @@ function onItemOver(event) {
 	}
 
 	const root = _root();
-	const pos = { top: el.offsetTop, left: el.offsetLeft };
+	const panel = root.getElementById('WriteRodex').getBoundingClientRect();
+	const slot = el.getBoundingClientRect();
 	const overlay = root.querySelector('.overlay');
 
-	overlay.style.display = '';
-	overlay.style.top = `${pos.top}px`;
-	overlay.style.left = `${pos.left + 35}px`;
 	overlay.textContent = `${DB.getItemName(item)} ${item.count || 1} ea`;
+	overlay.style.display = '';
+	overlay.style.top = `${Math.max(0, slot.top - panel.top - 27)}px`;
+	overlay.style.left = `${Math.max(0, Math.min(slot.left - panel.left, panel.width - overlay.offsetWidth))}px`;
 
 	if (item.IsIdentified) {
 		overlay.classList.remove('grey');
@@ -515,6 +523,7 @@ function onItemInfo(event) {
 
 	// Add ui to window
 	ItemInfo.append();
+	raiseAttachmentDialog(ItemInfo);
 	ItemInfo.uid = item.ITID;
 	ItemInfo.setItem(item);
 }

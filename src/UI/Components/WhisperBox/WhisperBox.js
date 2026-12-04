@@ -238,8 +238,9 @@ WhisperBox.show = function show(nickname, bHasMessage) {
 	const offset = (this._spawnCounter % 10) * 20;
 	this._spawnCounter++;
 
-	instance._host.style.top = `${Math.min(Math.max(0, _preferences.y + offset), Renderer.height - 156)}px`;
-	instance._host.style.left = `${Math.min(Math.max(0, _preferences.x + offset), Renderer.width - 280)}px`;
+	const { width, height } = instance._host.getBoundingClientRect();
+	instance._host.style.top = `${Math.max(0, Math.min(_preferences.y + offset, Renderer.height - height))}px`;
+	instance._host.style.left = `${Math.max(0, Math.min(_preferences.x + offset, Renderer.width - width))}px`;
 
 	this.instances[nickname] = instance;
 	return instance;
@@ -257,7 +258,7 @@ WhisperBox.addText = function addText(nickname, text, color) {
 	const contentEl = instance._contentEl;
 	const isAtBottom = contentEl.scrollHeight - contentEl.scrollTop <= contentEl.offsetHeight + 10;
 	const div = document.createElement('div');
-	div.style.color = color || '#ffffff';
+	div.style.color = { '#b5deef': '#214d77', '#ffff00': '#725312' }[color] || color || '#152b52';
 	div.innerHTML = ChatBox.messageToHTML(text);
 
 	contentEl.appendChild(div);
@@ -362,17 +363,11 @@ function initResizable(instance) {
 
 	const resize = e => {
 		const rect = instance._host.getBoundingClientRect();
-		const width = Math.max(150, e.pageX - rect.left);
-		const height = Math.max(100, e.pageY - rect.top);
+		const width = Math.max(210, Math.min(e.pageX - rect.left, window.innerWidth - rect.left));
+		const height = Math.max(135, Math.min(e.pageY - rect.top, window.innerHeight - rect.top));
 
 		instance._host.style.width = `${width}px`;
 		instance._host.style.height = `${height}px`;
-
-		const container = root.querySelector('.whisper-container');
-		if (container) {
-			container.style.width = `${width}px`;
-			container.style.height = `${height}px`;
-		}
 
 		instance._contentEl.scrollTop = instance._contentEl.scrollHeight;
 	};

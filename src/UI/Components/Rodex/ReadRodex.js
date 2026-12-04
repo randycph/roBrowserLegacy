@@ -12,15 +12,17 @@ import Preferences from 'Core/Preferences.js';
 import Client from 'Core/Client.js';
 import UIManager from 'UI/UIManager.js';
 import GUIComponent from 'UI/GUIComponent.js';
-import htmlText from './ReadRodex.html?raw&v=popup-headings';
-import cssText from './ReadRodex.css?raw&v=popup-headings';
-import Rodex from 'UI/Components/Rodex/Rodex.js';
+import htmlText from './ReadRodex.html?raw';
+import cssText from './ReadRodex.css?raw';
+import mailWindowCss from './MailWindow.css?raw';
+import Rodex, { bindMailBackdrop, isMailVisible, trackMailViewport } from 'UI/Components/Rodex/Rodex.js';
 
 /**
  * Create Component
  */
-const ReadRodex = new GUIComponent('ReadRodex', cssText);
+const ReadRodex = new GUIComponent('ReadRodex', mailWindowCss + cssText);
 
+ReadRodex.captureKeyEvents = true;
 ReadRodex.MailID = 0;
 ReadRodex.openType = 0;
 
@@ -56,6 +58,29 @@ ReadRodex.init = function init() {
 	root.querySelector('.get-content').addEventListener('click', onClickGetItems);
 	root.querySelector('.get-zeny').addEventListener('click', onClickGetZeny);
 	root.querySelector('.delete').addEventListener('click', onClickDelete);
+	root.querySelector('.delete-cancel').addEventListener('click', () => setDeleteConfirmation(false));
+	root.querySelector('.delete-accept').addEventListener('click', () => {
+		if (root.querySelector('.delete-confirm').hidden) return;
+		setDeleteConfirmation(false);
+		Rodex.requestDeleteRodex(ReadRodex.openType, ReadRodex.MailID);
+	});
+	bindMailBackdrop(root);
+};
+
+ReadRodex.onAppend = function onAppend() {
+	trackMailViewport(this._host);
+};
+
+ReadRodex.onKeyDown = function onKeyDown(event) {
+	if (event.key === 'Escape' && isMailVisible('ReadRodex') && !isMailVisible('WriteRodex') &&
+		!isMailVisible('WinPrompt') && !isMailVisible('WinMSG')) {
+		event.stopImmediatePropagation();
+		if (!this.getRoot().querySelector('.delete-confirm').hidden) {
+			setDeleteConfirmation(false);
+		} else {
+			this.close();
+		}
+	}
 };
 
 /**
@@ -68,6 +93,7 @@ ReadRodex.onRemove = function OnRemove() {
 
 ReadRodex.initData = function initData(data, mail) {
 	const root = _root();
+	root.querySelector('.delete-confirm').hidden = true;
 
 	ReadRodex.MailID = mail.MailID;
 	ReadRodex.openType = mail.openType;
@@ -120,9 +146,7 @@ ReadRodex.initData = function initData(data, mail) {
 
 function onClickClose(e) {
 	e.stopImmediatePropagation();
-	ReadRodex.MailID = 0;
-	ReadRodex.openType = 0;
-	ReadRodex._host.style.display = 'none';
+	ReadRodex.close();
 }
 
 function onClickGetItems(e) {
@@ -141,12 +165,17 @@ function onClickGetZeny(e) {
 	}
 }
 
+function setDeleteConfirmation(visible) {
+	const root = _root();
+	root.querySelector('.delete-confirm').hidden = !visible;
+	root.querySelector(visible ? '.delete-cancel' : '.delete').focus({ preventScroll: true });
+}
+
 function onClickDelete(e) {
 	e.stopImmediatePropagation();
-	const { openType, MailID } = ReadRodex;
-	UIManager.showPromptBox(DB.getMessage(356), 'ok', 'cancel', () => {
-		Rodex.requestDeleteRodex(openType, MailID);
-	});
+	const root = _root();
+	root.querySelector('#delete-confirm-title').textContent = DB.getMessage(356, 'Delete this message?');
+	setDeleteConfirmation(true);
 }
 
 Rodex.onClaimStateChanged = function onClaimStateChanged(mailID) {

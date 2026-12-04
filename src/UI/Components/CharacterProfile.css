@@ -8,36 +8,7 @@
 }
 
 .status-header {
-	position: relative;
-	display: grid;
-	place-items: center;
-	min-height: calc(var(--close-size) + 6px);
-	padding-inline: calc(var(--close-size) + 8px);
-	border-bottom: 1px solid var(--border);
-	background: #adc2e2;
 	touch-action: none;
-}
-
-.status-header h2 {
-	margin: 0;
-	color: #163359;
-	font-size: var(--title-size);
-	text-align: center;
-}
-
-.status-header .close {
-	position: absolute;
-	inset-inline-end: 7px;
-	display: grid;
-	place-items: center;
-	width: var(--close-size);
-	height: var(--close-size);
-	padding: 0;
-	border: 1px solid #a8bee2;
-	border-radius: 50%;
-	background: #edf4ff;
-	color: #284972;
-	font: 700 calc(var(--close-size) * .76)/1 Arial, sans-serif;
 }
 
 .profile {

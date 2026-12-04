@@ -1,20 +1,63 @@
-<div id="AutoCombat">
- <div class="titlebar" data-background="basic_interface/titlebar_mid.bmp"><span>Auto Combat</span><button class="close" type="button" aria-label="Close" data-background="basic_interface/sys_close_off.bmp" data-hover="basic_interface/sys_close_on.bmp"></button></div>
- <div class="content">
-  <p class="status" role="status">Stopped</p>
-  <label><input type="checkbox" class="auto-loot"> Auto Loot</label>
-  <label>Roam radius <input class="radius" type="number" min="1" max="30" value="10"> cells</label>
-  <small>Roams around the position where you press Start.</small>
-  <label>Monsters <select class="monster-mode"><option value="all">All monsters</option><option value="selected">Selected monsters</option></select></label>
-  <div class="monster-options options" hidden><label>Search <input class="monster-search" type="search" placeholder="Monster name"></label><select class="monster-list" multiple size="5" aria-label="Select monsters"></select><small class="monster-availability"></small><small class="monster-count">0 selected</small><small>Use Ctrl or Command to select more than one.</small></div>
-  <label><input type="checkbox" class="auto-skill"> Auto-cast skill</label>
-  <div class="skill-options options"><label>Skills <select class="skill" multiple size="4"></select></label><label>Level <input class="level" type="number" min="1" max="10" value="1"></label><label>Delay between skills (seconds) <input class="interval" type="number" min="2" max="60" value="3"></label></div>
-  <label><input type="checkbox" class="auto-buff"> Auto-cast self buffs</label>
-  <div class="buff-options options" hidden><label>Buffs <select class="buffs" multiple size="4" aria-label="Select self buffs"></select></label><label>Level <input class="buff-level" type="number" min="1" max="10" value="1"></label><small>Supported learned buffs only. Hold Ctrl or Command to select several.</small></div>
-  <label><input type="checkbox" class="auto-recovery"> Auto recovery</label>
-  <div class="recovery-options options"><label>Use <select class="potion"></select></label><label>When <select class="resource"><option value="hp">HP</option><option value="sp">SP</option></select> is below <input class="threshold" type="number" min="1" max="99" value="50">%</label></div>
-  <label><input type="checkbox" class="auto-fly"> Use Fly Wing for safety</label>
-  <div class="fly-options options"><label>When HP is below <input class="fly-threshold" type="number" min="1" max="99" value="20">%</label><small>Resumes combat after teleporting, with a 15-second Fly Wing cooldown.</small></div>
- </div>
- <div class="footer"><button class="start" type="button">Start</button><button class="stop" type="button">Stop</button></div>
+<div class="auto-combat-backdrop" aria-hidden="true"></div>
+<div id="AutoCombat" role="dialog" aria-modal="true" aria-labelledby="auto-combat-heading">
+	<header class="titlebar popup-heading">
+		<h2 id="auto-combat-heading" class="popup-title">Auto Battle</h2>
+		<button class="close" type="button" aria-label="Close Auto Battle">×</button>
+	</header>
+	<div class="content" data-native-scrollbar tabindex="0" role="region" aria-label="Auto Battle settings">
+		<div class="combat-column">
+			<section class="combat-card">
+				<h3>Targeting and loot</h3>
+		<div class="battle-row split-row">
+			<label class="row-label"><span class="row-icon">◇</span><input type="checkbox" class="auto-loot"> Auto Loot</label>
+			<label class="radius-label">Roam Radius <span class="stepper"><button type="button" data-step=".radius" data-direction="-1" aria-label="Reduce roam radius">−</button><input class="radius" type="number" min="1" max="30" value="10"><button type="button" data-step=".radius" data-direction="1" aria-label="Increase roam radius">+</button></span> cells</label>
+		</div>
+		<div class="battle-row monster-row"><span class="row-icon">◎</span><strong>Monster Target</strong><div class="target-modes"><label><input type="radio" name="target-mode" value="all" checked> All Monsters</label><label><input type="radio" name="target-mode" value="selected"> Selected Monsters</label></div><select class="monster-mode" aria-label="Monster target mode" hidden><option value="all">All Monsters</option><option value="selected">Selected Monsters</option></select><button class="choose-monsters" type="button">Choose</button></div>
+		<div class="monster-options options" hidden>
+			<div class="options-heading"><strong>◎ &nbsp; Selected Monsters</strong><small>Tap to select monsters</small></div>
+			<input class="monster-search" type="search" placeholder="Search monsters" aria-label="Search monsters">
+			<select class="monster-list" multiple size="5" aria-label="Select monsters" hidden></select>
+			<div class="monster-cards" aria-label="Available monsters"></div>
+			<div class="monster-summary"><small class="monster-availability"></small><small class="monster-count">0 selected</small></div>
+		</div>
+			</section>
+			<section class="combat-card">
+				<h3>Skills</h3>
+		<div class="battle-row action-row"><span class="row-icon">⚔</span><strong>Auto-cast Skills</strong><label class="switch"><input type="checkbox" class="auto-skill"><span></span><span class="sr-only">Enable auto-cast skills</span></label><span class="selection-summary skill-summary">No skills selected</span><button class="choose-skills" type="button">Choose Skills</button></div>
+		<div class="skill-options options" hidden>
+			<strong>Skills</strong>
+			<select class="skill" multiple hidden></select>
+			<div class="combat-choice-list" data-choice-source=".skill" role="group" aria-label="Attack skills" tabindex="0"></div>
+			<label>Level <input class="level" type="number" min="1" max="10" value="1"></label>
+			<label>Delay between skills <input class="interval" type="number" min="2" max="60" value="3"> seconds</label>
+			<small>Select learned attack skills.</small>
+		</div>
+		<div class="battle-row action-row"><span class="row-icon">✧</span><strong>Auto-cast Buffs</strong><label class="switch"><input type="checkbox" class="auto-buff"><span></span><span class="sr-only">Enable auto-cast buffs</span></label><span class="selection-summary buff-summary">No buffs selected</span><button class="choose-buffs" type="button">Choose Buffs</button></div>
+		<div class="buff-options options" hidden>
+			<strong>Buffs</strong>
+			<select class="buffs" multiple hidden></select>
+			<div class="combat-choice-list" data-choice-source=".buffs" role="group" aria-label="Self buffs" tabindex="0"></div>
+			<label>Level <input class="buff-level" type="number" min="1" max="10" value="1"></label>
+			<small>Choose learned self buffs.</small>
+		</div>
+			</section>
+		</div>
+		<div class="combat-column">
+			<section class="combat-card">
+				<h3>Recovery and safety</h3>
+		<div class="battle-row action-row"><span class="row-icon">♧</span><strong>Auto Recovery</strong><label class="switch"><input type="checkbox" class="auto-recovery"><span></span><span class="sr-only">Enable auto recovery</span></label><span class="selection-summary">HP or SP recovery</span><button class="choose-recovery" type="button">Configure</button></div>
+		<div class="recovery-options options" hidden><label>Use <select class="potion"></select></label><label>When <select class="resource"><option value="hp">HP</option><option value="sp">SP</option></select> is below <span class="stepper"><button type="button" data-step=".threshold" data-direction="-1" aria-label="Reduce threshold">−</button><input class="threshold" type="number" min="1" max="99" value="50"><button type="button" data-step=".threshold" data-direction="1" aria-label="Increase threshold">+</button></span>%</label></div>
+		<div class="battle-row action-row"><span class="row-icon">➤</span><strong>Fly Wing Safety</strong><label class="switch"><input type="checkbox" class="auto-fly"><span></span><span class="sr-only">Enable Fly Wing safety</span></label><span class="selection-summary">Escape at low HP</span><button class="choose-fly" type="button">Configure</button></div>
+		<div class="fly-options options" hidden><label>When HP is below <input class="fly-threshold" type="number" min="1" max="99" value="20">%</label><small>Combat resumes after teleporting.</small></div>
+			</section>
+		</div>
+	</div>
+	<footer class="footer">
+		<p class="status" role="status">Stopped</p>
+		<div class="combat-actions">
+			<button class="cancel" type="button">Cancel</button>
+			<button class="stop" type="button">Stop</button>
+			<button class="start" type="button">Start</button>
+		</div>
+	</footer>
 </div>

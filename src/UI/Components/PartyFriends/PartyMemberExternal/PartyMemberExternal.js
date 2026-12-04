@@ -17,9 +17,8 @@ import SkillTargetSelection from 'UI/Components/SkillTargetSelection/SkillTarget
 import PartyFriendsV1 from 'UI/Components/PartyFriends/PartyFriendsV1/PartyFriendsV1.js';
 import Camera from 'Renderer/Camera.js';
 import Rodex from 'UI/Components/Rodex/Rodex.js';
-import ChatBox from 'UI/Components/ChatBox/ChatBox.js';
 import Session from 'Engine/SessionStorage.js';
-import WhisperBox from 'UI/Components/WhisperBox/WhisperBox.js';
+import PartyHelper from '../PartyHelper/PartyHelper.js';
 import PartyFriends from 'UI/Components/PartyFriends/PartyFriends.js';
 
 /**
@@ -92,8 +91,7 @@ PartyMemberExternal.init = function init() {
 			return;
 		}
 
-		ContextMenu.remove();
-		ContextMenu.append();
+		PartyHelper.openContextMenu();
 
 		// Send Mail
 		ContextMenu.addElement(DB.getMessage(98), () => {
@@ -110,15 +108,8 @@ PartyMemberExternal.init = function init() {
 		if (isMe) {
 			// Self: Leave party
 			ContextMenu.addElement(DB.getMessage(2055), () => {
-				UIManager.showPromptBox(DB.getMessage(357), 'ok', 'cancel', () => {
-					if (PartyFriends && PartyFriends.onRequestLeave) {
-						PartyFriends.onRequestLeave();
-					} else {
-						const ui = PartyFriends ? PartyFriends : null;
-						if (ui && ui.onRequestLeave) {
-							ui.onRequestLeave();
-						}
-					}
+				PartyHelper.showConfirmation('Leave Party', DB.getMessage(357, 'Leave the party?'), () => {
+					PartyFriends.onRequestLeave();
 				});
 			});
 		} else {
@@ -127,17 +118,7 @@ PartyMemberExternal.init = function init() {
 				if (!self._player) {
 					return;
 				}
-				if (WhisperBox) {
-					WhisperBox.show(self._player.characterName);
-				} else if (ChatBox) {
-					const chatRoot = ChatBox._shadow || ChatBox._host;
-					if (chatRoot) {
-						const usernameInput = chatRoot.querySelector('.username');
-						if (usernameInput) usernameInput.value = self._player.characterName;
-						const messageInput = chatRoot.querySelector('.message');
-						if (messageInput) messageInput.focus();
-					}
-				}
+				PartyHelper.openWhisper(self._player.characterName);
 			});
 		}
 

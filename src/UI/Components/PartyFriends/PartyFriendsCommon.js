@@ -118,11 +118,8 @@ export function createPartyFriends(config) {
 		return div.innerHTML;
 	}
 
-	/**
-	 * Visibility helpers — V0 drives the jQuery-compat proxy, V1 the host node.
-	 */
 	function _isVisible() {
-		return renewalParty ? Component._host.style.display !== 'none' : Component.ui.is(':visible');
+		return Component._host?.isConnected && Component._host.style.display !== 'none';
 	}
 	function _showWindow() {
 		if (renewalParty) {
@@ -238,6 +235,7 @@ export function createPartyFriends(config) {
 					if (node) {
 						e.preventDefault();
 						e.stopImmediatePropagation();
+						onSelectionChangeClassic(node);
 						onRightClickInfoClassic();
 					}
 				});
@@ -1720,17 +1718,21 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		const text = _preferences.friend ? DB.getMessage(356) : DB.getMessage(363);
-
-		// Are you sure that you want to delete/expel ?
-		const prompt = UIManager.showPromptBox(text, 'ok', 'cancel', () => {
-			if (_preferences.friend) {
-				Component.onRemoveFriend(_index);
-			} else {
-				Component.onExpelMember(_party[_index].AID, _party[_index].characterName);
-			}
-		});
-		raisePartyChild(prompt);
+		const selectedIndex = _index;
+		if (_preferences.friend) {
+			const friend = _friends[selectedIndex];
+			PartyHelper.showConfirmation('Delete Friend', DB.getMessage(356, 'Delete this friend?'), () => {
+				const index = _friends.findIndex(entry => entry.AID === friend.AID && entry.GID === friend.GID);
+				if (index !== -1) {
+					Component.onRemoveFriend(index);
+				}
+			});
+		} else {
+			const member = _party[selectedIndex];
+			PartyHelper.showConfirmation('Expel Party Member', DB.getMessage(363, 'Expel this party member?'), () => {
+				Component.onExpelMember(member.AID, member.characterName);
+			});
+		}
 	}
 
 	/**
@@ -1744,13 +1746,8 @@ export function createPartyFriends(config) {
 
 		const name = _preferences.friend ? _friends[_index].Name : _party[_index].characterName;
 
-		if (renewalParty) {
-			raisePartyChild(WhisperBox.show(name));
-			return;
-		}
-
-		if (PACKETVER.value >= 20090617) {
-			raisePartyChild(WhisperBox.show(name));
+		if (renewalParty || PACKETVER.value >= 20090617) {
+			PartyHelper.openWhisper(name);
 			return;
 		}
 
@@ -1790,13 +1787,11 @@ export function createPartyFriends(config) {
 	 * Right click on a character (classic layout)
 	 */
 	function onRightClickInfoClassic() {
-		if (_preferences.lock) {
+		if (_preferences.lock || !(_preferences.friend ? _friends[_index] : _party[_index])) {
 			return;
 		}
 
-		ContextMenu.remove();
-		ContextMenu.append();
-		raisePartyChild(ContextMenu);
+		PartyHelper.openContextMenu();
 
 		if (_preferences.friend) {
 			ContextMenu.addElement(DB.getMessage(360), onRequestPrivateMessage);
@@ -1828,7 +1823,7 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		UIManager.showMessageBox(DB.getMessage(191), 'ok');
+		PartyHelper.showConfirmation('Player Information', DB.getMessage(191, 'Player information is unavailable.'));
 	}
 
 	/**
@@ -1854,9 +1849,7 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		ContextMenu.remove();
-		ContextMenu.append();
-		raisePartyChild(ContextMenu);
+		PartyHelper.openContextMenu();
 
 		if (_preferences.friend) {
 			const friend = _friends[_index];
@@ -1914,9 +1907,9 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		raisePartyChild(UIManager.showPromptBox(DB.getMessage(357), 'ok', 'cancel', () => {
+		PartyHelper.showConfirmation('Leave Party', DB.getMessage(357, 'Leave the party?'), () => {
 			Component.onRequestLeave();
-		}));
+		});
 	}
 
 	/**
@@ -1927,9 +1920,13 @@ export function createPartyFriends(config) {
 			return;
 		}
 
-		raisePartyChild(UIManager.showPromptBox(DB.getMessage(1532), 'ok', 'cancel', () => {
-			Component.onRequestChangeLeader(_party[_index].AID);
-		}));
+		const member = _party[_index];
+		if (!member) {
+			return;
+		}
+		PartyHelper.showConfirmation('Change Party Leader', DB.getMessage(1532, 'Change party leader?'), () => {
+			Component.onRequestChangeLeader(member.AID);
+		});
 	}
 
 	/**
@@ -2088,14 +2085,11 @@ export function createPartyFriends(config) {
 				Rodex.requestOpenWriteRodex(recipient);
 			}
 		} else {
-			if (recipient) {
-				Mail.replyNewMailFriends(recipient);
-			} else {
-				Mail.append();
-			}
+			Mail.replyNewMailFriends(recipient);
 			raisePartyChild(Mail);
 		}
 	}
+
 
 	function raisePartyChild(child) {
 		if (!child?._host?.isConnected || child.stackLayer > RPG_WINDOW_LAYER) {

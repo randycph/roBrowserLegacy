@@ -1,48 +1,27 @@
-<div class="Navigation">
-	<div class="titlebar">
-		<div class="left" data-background="basic_interface/titlebar_left.bmp"></div>
-		<div class="center" data-background="basic_interface/titlebar_mid.bmp"></div>
-		<div class="right" data-background="basic_interface/titlebar_right.bmp"></div>
-		<div class="title">Navigation</div>
-		<ui-button
-			class="restore"
-			bg="basic_interface/sys_mini_off.bmp"
-			hover="basic_interface/sys_mini_on.bmp"
-		></ui-button>
-		<ui-button
-			class="close"
-			bg="basic_interface/sys_close_off.bmp"
-			hover="basic_interface/sys_close_on.bmp"
-		></ui-button>
-	</div>
+<div class="navigation-backdrop" aria-hidden="true"></div>
+<div class="Navigation" role="dialog" aria-modal="true" aria-labelledby="navigation-title">
+	<header class="titlebar popup-heading">
+		<h2 class="popup-title" id="navigation-title">Navigation</h2>
+		<div class="popup-heading-actions">
+			<button class="nav-button restore" type="button">Expand</button>
+			<button class="close" type="button" aria-label="Close Navigation">×</button>
+		</div>
+	</header>
 	<div class="mini-content">
 		<div class="mini-current"></div>
 		<div class="mini-target"></div>
 	</div>
 	<div class="content">
 		<div class="search-container">
-			<select class="search-type">
-				<option value="ALL">all</option>
-				<option value="NPC">npc</option>
-				<option value="MOB">mob</option>
-				<option value="MAP">map</option>
+			<select class="search-type" aria-label="Search type">
+				<option value="ALL">All</option>
+				<option value="NPC">NPC</option>
+				<option value="MOB">Monster</option>
+				<option value="MAP">Map</option>
 			</select>
-			<div class="search-left" data-background="basic_interface/txtbox_l.bmp"></div>
-			<div class="search-middle" data-background="basic_interface/txtbox_m.bmp"></div>
-			<div class="search-right" data-background="basic_interface/txtbox_r.bmp"></div>
-			<input type="text" class="search-input" />
-			<ui-button
-				class="search-button"
-				bg="navigation_interface3/btn_searchbar_normal.bmp"
-				hover="navigation_interface3/btn_searchbar_over.bmp"
-				down="navigation_interface3/btn_searchbar_press.bmp"
-			></ui-button>
-			<ui-button
-				class="folder-button"
-				bg="navigation_interface3/btn_navidata_open_normal.bmp"
-				hover="navigation_interface3/btn_navidata_open_over.bmp"
-				down="navigation_interface3/btn_navidata_open_press.bmp"
-			></ui-button>
+			<input type="search" class="search-input" placeholder="Monster, NPC, or map" aria-label="Search Navigation" />
+			<button class="nav-button search-button" type="button">Search</button>
+			<button class="nav-button folder-button" type="button">World Map</button>
 		</div>
 
 		<div class="map-container">
@@ -60,27 +39,20 @@
 			</div>
 		</div>
 		<div class="airship-bar">
-			<ui-button
-				class="airship-move"
-				bg="private_airplane/btn_move_normal.bmp"
-				hover="private_airplane/btn_move_over.bmp"
-				down="private_airplane/btn_move_press.bmp"
-				disabled
-			></ui-button>
+			<button class="nav-button airship-move" type="button" disabled>Airship</button>
 		</div>
 
 		<div class="result-view">
 			<div class="result-header">
-				<span class="search-icon official-search-result-icon"></span>
-				<span class="result-count">Search result[0]</span>
+				<span class="result-count">0 results</span>
 				<span class="selected-result-link"></span>
 			</div>
 			<div class="result-body">
-				<div class="result-left-panel">
+				<div class="result-left-panel" data-native-scrollbar>
 					<ul class="results-list"></ul>
 				</div>
 				<div class="result-right-panel">
-					<div class="result-detail-panel">
+					<div class="result-detail-panel" data-native-scrollbar>
 						<div class="detail-empty">Search for a monster, NPC, or map.</div>
 						<div class="detail-content">
 							<div class="detail-title-row">
@@ -105,20 +77,10 @@
 							class="result-services-checkbox"
 							title="Allow transport/service routes such as airship, boat, Kafra, town guide, and similar NPC services."
 						>
-							<input type="checkbox" class="services-toggle" /> service
+							<input type="checkbox" class="services-toggle" /> Services
 						</label>
-						<ui-button
-							class="nav-action share-action"
-							bg="navigation_interface3/btn_share_normal.bmp"
-							hover="navigation_interface3/btn_share_over.bmp"
-							down="navigation_interface3/btn_share_press.bmp"
-						></ui-button>
-						<ui-button
-							class="nav-action find-action"
-							bg="navigation_interface3/btn_find_normal.bmp"
-							hover="navigation_interface3/btn_find_over.bmp"
-							down="navigation_interface3/btn_find_press.bmp"
-						></ui-button>
+						<button class="nav-button nav-action share-action" type="button" disabled>Copy route</button>
+						<button class="nav-button nav-action find-action" type="button" disabled>Find route</button>
 					</div>
 				</div>
 			</div>
@@ -130,18 +92,8 @@
 			<span>Minimize</span>
 		</label>
 		<div class="footer-actions">
-			<ui-button
-				class="footer-detaillist-button"
-				bg="navigation_interface3/btn_detaillist_normal.bmp"
-				hover="navigation_interface3/btn_detaillist_over.bmp"
-				down="navigation_interface3/btn_detaillist_press.bmp"
-			></ui-button>
-			<ui-button
-				class="footer-roadicon-button"
-				bg="navigation_interface3/btn_roadiocn_select1_normal.bmp"
-				hover="navigation_interface3/btn_roadiocn_select1_over.bmp"
-				down="navigation_interface3/btn_roadiocn_select1_press.bmp"
-			></ui-button>
+			<button class="nav-button footer-detaillist-button" type="button" disabled>Results</button>
+			<button class="nav-button footer-roadicon-button" type="button" aria-expanded="false" aria-controls="navigation-route-markers">Route marker</button>
 		</div>
 		<div class="coordinates-bar">
 			<div class="map-name"></div>
@@ -155,62 +107,14 @@
 			</div>
 		</div>
 	</div>
-	<div class="roadicon-selector">
-		<ui-button
-			class="roadicon-choice roadicon-choice-1 selected"
-			data-roadicon-index="1"
-			bg="navigation_interface3/btn_roadiocn_select1_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select1_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select1_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-2"
-			data-roadicon-index="2"
-			bg="navigation_interface3/btn_roadiocn_select2_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select2_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select2_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-3"
-			data-roadicon-index="3"
-			bg="navigation_interface3/btn_roadiocn_select3_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select3_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select3_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-4"
-			data-roadicon-index="4"
-			bg="navigation_interface3/btn_roadiocn_select4_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select4_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select4_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-5"
-			data-roadicon-index="5"
-			bg="navigation_interface3/btn_roadiocn_select5_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select5_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select5_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-6"
-			data-roadicon-index="6"
-			bg="navigation_interface3/btn_roadiocn_select6_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select6_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select6_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-7"
-			data-roadicon-index="7"
-			bg="navigation_interface3/btn_roadiocn_select7_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select7_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select7_press.bmp"
-		></ui-button>
-		<ui-button
-			class="roadicon-choice roadicon-choice-8"
-			data-roadicon-index="8"
-			bg="navigation_interface3/btn_roadiocn_select8_normal.bmp"
-			hover="navigation_interface3/btn_roadiocn_select8_over.bmp"
-			down="navigation_interface3/btn_roadiocn_select8_press.bmp"
-		></ui-button>
+	<div class="roadicon-selector" id="navigation-route-markers" role="group" aria-label="Route marker style">
+		<button class="nav-button roadicon-choice roadicon-choice-1 selected" type="button" data-roadicon-index="1" aria-label="Route marker 1" aria-pressed="true" data-background="navigation_interface3/btn_roadiocn_select1_normal.bmp">1</button>
+		<button class="nav-button roadicon-choice roadicon-choice-2" type="button" data-roadicon-index="2" aria-label="Route marker 2" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select2_normal.bmp">2</button>
+		<button class="nav-button roadicon-choice roadicon-choice-3" type="button" data-roadicon-index="3" aria-label="Route marker 3" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select3_normal.bmp">3</button>
+		<button class="nav-button roadicon-choice roadicon-choice-4" type="button" data-roadicon-index="4" aria-label="Route marker 4" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select4_normal.bmp">4</button>
+		<button class="nav-button roadicon-choice roadicon-choice-5" type="button" data-roadicon-index="5" aria-label="Route marker 5" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select5_normal.bmp">5</button>
+		<button class="nav-button roadicon-choice roadicon-choice-6" type="button" data-roadicon-index="6" aria-label="Route marker 6" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select6_normal.bmp">6</button>
+		<button class="nav-button roadicon-choice roadicon-choice-7" type="button" data-roadicon-index="7" aria-label="Route marker 7" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select7_normal.bmp">7</button>
+		<button class="nav-button roadicon-choice roadicon-choice-8" type="button" data-roadicon-index="8" aria-label="Route marker 8" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select8_normal.bmp">8</button>
 	</div>
 </div>

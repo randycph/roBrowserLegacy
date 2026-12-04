@@ -1,0 +1,115 @@
+:host {
+	--mail-ink: #152b52;
+	--mail-muted: #475e7e;
+	--mail-border: #b7c9e7;
+	--mail-surface: #eef3fc;
+	--mail-field: #f6f8fd;
+	--mail-raised: #e6edf9;
+	--mail-blue: #456fa8;
+	--mail-available-height: var(--mail-viewport-height, 100dvh);
+	position: fixed !important;
+	inset: var(--mail-viewport-top, 0px) 0 var(--mail-viewport-bottom, 0px) 0 !important;
+	margin: auto;
+	width: min(var(--mail-width), calc(100vw - 16px));
+	height: min(var(--mail-height), calc(var(--mail-available-height) - 16px));
+	color: var(--mail-ink);
+	font: 600 clamp(12px, min(1.4vw, 3.6dvh), 15px)/1.25 Arial, Helvetica, sans-serif;
+}
+
+.ui-component-root {
+	height: 100%;
+}
+
+.mail-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background: var(--mail-backdrop-tint, #0c173338);
+	touch-action: none;
+}
+
+.mail-window {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	overflow: hidden;
+	border: 1px solid var(--mail-border);
+	border-radius: 16px;
+	background: var(--mail-surface);
+	box-shadow: 0 3px 10px #21365c38;
+}
+
+.mail-window [hidden] {
+	display: none !important;
+}
+
+.mail-scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #a9bbdb transparent;
+	touch-action: pan-y;
+}
+
+.mail-window :is(button, input, textarea, [tabindex]):focus-visible {
+	outline: 2px solid #366ab4;
+	outline-offset: -2px;
+}
+
+.mail-window .mail-button {
+	min-height: 32px;
+	padding: 4px 9px;
+	border: 1px solid var(--mail-border);
+	border-radius: 8px;
+	background: var(--mail-raised);
+	color: var(--mail-ink);
+	font: inherit;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.mail-window .mail-button.primary {
+	border-color: #385d94;
+	background: var(--mail-blue);
+	color: white;
+}
+
+.mail-window .mail-button:disabled {
+	border-color: #c7d4e9;
+	background: #dbe4f3;
+	color: #526682;
+	cursor: default;
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	:host {
+		inset-inline: auto 0 !important;
+		margin: 0;
+		width: min(var(--mail-dock-width, 760px), var(--mail-dock-ratio, 88vw));
+		height: var(--mail-available-height);
+	}
+
+	.mail-window {
+		padding-inline-end: env(safe-area-inset-right, 0px);
+		padding-block-end: env(safe-area-inset-bottom, 0px);
+		border-radius: 11px 0 0 11px;
+	}
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+	:host {
+		inset-inline: auto 0 !important;
+		margin: 0;
+		width: min(var(--mail-width), 100vw);
+		height: var(--mail-available-height);
+	}
+
+	.mail-window {
+		padding-block-start: env(safe-area-inset-top, 0px);
+		padding-block-end: env(safe-area-inset-bottom, 0px);
+		border-radius: 0;
+	}
+}

@@ -1,491 +1,224 @@
 /**
- * UI/Components/PartyFriends/PartyHelper/PartyHelper.js
- *
- * Helper for the PartyFriends window child (to manage party creation, invitation and updating settings).
- *
- * This file is part of ROBrowser, (http://www.robrowser.com/).
- *
- * @author Vincent Thibault
+ * The Party and Friends action dialogs.
  */
-
 import UIManager from 'UI/UIManager.js';
 import GUIComponent from 'UI/GUIComponent.js';
 import 'UI/Elements/Elements.js';
 import KEYS from 'Controls/KeyEventHandler.js';
 import PACKETVER from 'Network/PacketVerManager.js';
+import WhisperBox from 'UI/Components/WhisperBox/WhisperBox.js';
+import ContextMenu from 'UI/Components/ContextMenu/ContextMenu.js';
+import { centerPanel, RPG_WINDOW_LAYER } from '../../RpgPanel.js';
 import htmlText from './PartyHelper.html?raw';
 import cssText from './PartyHelper.css?raw';
-import WhisperBox from 'UI/Components/WhisperBox/WhisperBox.js';
-import { centerPanel, RPG_WINDOW_LAYER } from '../../RpgPanel.js';
 
-/**
- * Create Component
- */
 const PartyHelper = new GUIComponent('PartyHelper', cssText);
 PartyHelper.setStackLayer(RPG_WINDOW_LAYER + 100);
+PartyHelper.render = () => htmlText;
+PartyHelper.captureKeyEvents = true;
 
-/**
- * Window type constants
- */
 PartyHelper.Type = {
 	CREATE: 0,
 	SETUP: 1,
 	INVITE: 2,
-	FRIEND_SETUP: 3
+	FRIEND_SETUP: 3,
+	CONFIRMATION: 4
 };
 
-/**
- * Current window type
- */
-let _type = PartyHelper.Type.CREATE;
+const modes = ['create', 'setup', 'invite', 'friend', 'confirmation'];
+const partySettings = ['exp_share', 'item_share', 'item_sharing_type'];
+const friendSettings = ['open1to1Stranger', 'open1to1Friend', 'alarm1to1'];
+let currentType = PartyHelper.Type.CREATE;
+let onConfirm;
 
-/**
- * Helper: query inside shadow root
- */
-function _root() {
-	return PartyHelper._shadow || PartyHelper._host;
-}
-
-/**
- * Render HTML
- */
-PartyHelper.render = () => htmlText;
-
-/**
- * Has input fields — protect keyboard events
- */
-PartyHelper.captureKeyEvents = true;
-
-/**
- * Initialize component event listeners
- */
 PartyHelper.init = function init() {
-	const root = _root();
-
-	// Stop propagation to prevent drag/drop conflicts
-	const baseBtn = root.querySelector('.base');
-	if (baseBtn) {
-		baseBtn.addEventListener('mousedown', e => {
-			e.stopImmediatePropagation();
-			e.preventDefault();
-		});
-	}
-
-	// Close window handlers
-	const closeBtn = root.querySelector('.close');
-	if (closeBtn) {
-		closeBtn.addEventListener('click', () => {
-			PartyHelper.remove();
-		});
-	}
-
-	const cancelBtn = root.querySelector('.cancel');
-	if (cancelBtn) {
-		cancelBtn.addEventListener('click', () => {
-			PartyHelper.remove();
-		});
-	}
-
-	// Validation handler
-	const okBtn = root.querySelector('.ok');
-	if (okBtn) {
-		okBtn.addEventListener('click', () => {
-			onValidate();
-		});
-	}
-
-	// Enter key validation on name input
-	const nameInput = root.querySelector('.name');
-	if (nameInput) {
-		nameInput.addEventListener('keydown', event => {
-			if (event.which === 13 || event.key === 'Enter') {
-				onValidate();
-				event.preventDefault();
-				event.stopImmediatePropagation();
-			}
-		});
-	}
-
-	// Setting-row toggle handler (WhisperBox preferences)
-	root.querySelectorAll('.setting-row').forEach(row => {
-		row.addEventListener('mousedown', event => {
-			const on = row.querySelector('.on');
-			const off = row.querySelector('.off');
-
-			if (!on || !off) {
-				return;
-			}
-
-			// Toggle visual state
-			on.classList.remove('on');
-			on.classList.add('off');
-			off.classList.remove('off');
-			off.classList.add('on');
-
-			// Save preferences immediately
-			const prefs = WhisperBox.preferences;
-			const rootEl = _root();
-
-			const strangerOn = rootEl.querySelector('.open1to1Stranger .on');
-			const friendOn = rootEl.querySelector('.open1to1Friend .on');
-			const alarmOn = rootEl.querySelector('.alarm1to1 .on');
-
-			prefs.open1to1Stranger = strangerOn ? parseInt(strangerOn.dataset.value, 10) === 1 : prefs.open1to1Stranger;
-			prefs.open1to1Friend = friendOn ? parseInt(friendOn.dataset.value, 10) === 1 : prefs.open1to1Friend;
-			prefs.alarm1to1 = alarmOn ? parseInt(alarmOn.dataset.value, 10) === 1 : prefs.alarm1to1;
-			prefs.save();
-
-			event.stopImmediatePropagation();
-			event.preventDefault();
-		});
-	});
-
-	// Radio button toggle logic (non-setting-row)
-	root.addEventListener('mousedown', event => {
-		const off = event.target.closest('.off');
-		if (!off) return;
-
-		// Setting-row buttons are managed by their own handler
-		if (off.parentNode.classList.contains('setting-row')) return;
-
-		// Check if content is disabled
-		const contentEl = root.querySelector('.content');
-		if (contentEl && contentEl.classList.contains('disabled')) return;
-
-		const on = off.parentNode.querySelector('.on');
-		if (!on) return;
-
-		on.className = 'off';
-		off.className = 'on';
-
-		const tmp = on.style.backgroundImage;
-		on.style.backgroundImage = off.style.backgroundImage;
-		off.style.backgroundImage = tmp;
-	});
-
-	// Block interaction on 'on' buttons (non-setting-row)
-	root.addEventListener(
+	const root = this.getRoot();
+	const backdrop = root.querySelector('.party-helper-backdrop');
+	for (const type of [
+		'touchstart',
+		'touchmove',
+		'touchend',
+		'touchcancel',
 		'mousedown',
-		event => {
-			const on = event.target.closest('.on');
-			if (!on) return;
-			if (on.parentNode.classList.contains('setting-row')) return;
+		'mouseup',
+		'click',
+		'wheel'
+	]) {
+		backdrop.addEventListener(type, event => event.stopPropagation(), {
+			passive: true
+		});
+	}
 
-			event.stopImmediatePropagation();
-			event.preventDefault();
-		},
-		true
-	);
+	root.querySelector('.close').addEventListener('click', () => this.remove());
+	root.querySelector('.cancel').addEventListener('click', () => this.remove());
+	root.querySelector('form').addEventListener('submit', event => {
+		event.preventDefault();
+		onValidate();
+	});
+	root.querySelector('.friend-settings').addEventListener('change', event => {
+		const input = event.target;
+		const preferences = WhisperBox.preferences;
+		preferences[input.name] = input.checked;
+		preferences.save();
+	});
 
 	this.draggable('.titlebar');
 };
 
-/**
- * Key handler — block shortcuts when input is focused
- */
 PartyHelper.onKeyDown = function onKeyDown(event) {
-	const shadow = this._shadow || this._host;
-	const focused = shadow ? shadow.activeElement : null;
-
-	if (focused && focused.tagName && focused.tagName.match(/input|select|textarea/i)) {
-		if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
-			PartyHelper.remove();
-			event.stopImmediatePropagation();
-			return false;
-		}
-		if (event.which === KEYS.ENTER || event.key === 'Enter') {
-			// Let the nameInput keydown handler deal with Enter
-			return true;
-		}
-		event.stopImmediatePropagation();
-		return true;
-	}
-
 	if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
-		PartyHelper.remove();
+		this.remove();
 		event.stopImmediatePropagation();
 		return false;
 	}
 
+	// Keep shortcuts away from the open form while allowing native control behavior.
+	if (this.getRoot().activeElement) {
+		event.stopPropagation();
+	}
 	return true;
 };
 
-/**
- * Position UI relative to PartyFriends window
- */
 PartyHelper.onAppend = function onAppend() {
-	const root = _root();
-
-	const partyContent = root.querySelector('.party-content');
-	const friendContent = root.querySelector('.friend-content');
-	if (partyContent) partyContent.style.display = 'none';
-	if (friendContent) friendContent.style.display = 'none';
-
-	const nameInput = root.querySelector('.name');
-	if (nameInput) nameInput.value = '';
-
-	window.addEventListener('keydown', this._onKeyDown, true);
+	this.getRoot().querySelector('.name').value = '';
 };
 
-/**
- * Cleanup on window removal
- */
 PartyHelper.onRemove = function onRemove() {
-	const root = _root();
-
-	const partyContent = root.querySelector('.party-content');
-	const friendContent = root.querySelector('.friend-content');
-	if (partyContent) partyContent.style.display = 'none';
-	if (friendContent) friendContent.style.display = 'none';
-
-	const nameInput = root.querySelector('.name');
-	if (nameInput) nameInput.value = '';
-
-	window.removeEventListener('keydown', this._onKeyDown, true);
+	onConfirm = undefined;
 };
 
-/**
- * Set window display mode
- * @param {number} type
- */
 PartyHelper.setType = function setType(type) {
-	const root = _root();
-
-	const contentEls = root.querySelectorAll('.content');
-	contentEls.forEach(el => el.classList.remove('disabled'));
-
-	const footer = root.querySelector('.footer');
-	if (footer) footer.style.display = 'block';
-
-	// Restrict Friend Setup by packet version
 	if (type === PartyHelper.Type.FRIEND_SETUP && PACKETVER.value < 20090617) {
 		type = PartyHelper.Type.SETUP;
 	}
 
-	const innerRoot = root.querySelector('#PartyHelper');
-	const friendContent = root.querySelector('.friend-content');
-	const partyContent = root.querySelector('.party-content');
-	const footerBtns = root.querySelectorAll('.footer .btn');
-
-	// Helper to show/hide elements by selector
-	const show = sel =>
-		root.querySelectorAll(sel).forEach(el => {
-			el.style.display = '';
-		});
-	const hide = sel =>
-		root.querySelectorAll(sel).forEach(el => {
-			el.style.display = 'none';
-		});
-
-	switch (type) {
-		case PartyHelper.Type.CREATE:
-			if (innerRoot) innerRoot.style.width = '130px';
-			if (friendContent) friendContent.style.display = 'none';
-			if (partyContent) partyContent.style.display = 'block';
-			hide('.setup');
-			hide('.invite');
-			show('.create');
-			hide('.titlebar .setup');
-			hide('.titlebar .invite');
-			hide('.titlebar .friend-setup');
-			show('.titlebar .create');
-			if (footer) footer.style.height = '27px';
-			footerBtns.forEach(el => {
-				el.style.display = '';
-			});
-			break;
-
-		case PartyHelper.Type.INVITE:
-			if (innerRoot) innerRoot.style.width = '130px';
-			if (friendContent) friendContent.style.display = 'none';
-			if (partyContent) partyContent.style.display = 'block';
-			hide('.setup');
-			hide('.create');
-			show('.invite');
-			hide('.titlebar .setup');
-			hide('.titlebar .create');
-			hide('.titlebar .friend-setup');
-			show('.titlebar .invite');
-			if (footer) footer.style.height = '27px';
-			footerBtns.forEach(el => {
-				el.style.display = '';
-			});
-			break;
-
-		case PartyHelper.Type.SETUP:
-			if (innerRoot) innerRoot.style.width = '130px';
-			if (friendContent) friendContent.style.display = 'none';
-			if (partyContent) partyContent.style.display = 'block';
-			hide('.create');
-			hide('.invite');
-			show('.setup');
-			hide('.titlebar .create');
-			hide('.titlebar .invite');
-			hide('.titlebar .friend-setup');
-			show('.titlebar .setup');
-			if (footer) footer.style.height = '27px';
-			footerBtns.forEach(el => {
-				el.style.display = '';
-			});
-			break;
-
-		case PartyHelper.Type.FRIEND_SETUP:
-			if (innerRoot) innerRoot.style.width = '230px';
-			if (partyContent) partyContent.style.display = 'none';
-			if (friendContent) friendContent.style.display = 'block';
-			hide('.titlebar .create');
-			hide('.titlebar .invite');
-			hide('.titlebar .setup');
-			show('.titlebar .friend-setup');
-			if (footer) footer.style.height = '20px';
-			footerBtns.forEach(el => {
-				el.style.display = 'none';
-			});
-			break;
+	currentType = type;
+	const root = this.getRoot();
+	const mode = modes[type];
+	for (const element of root.querySelectorAll('[data-mode]')) {
+		element.hidden = !element.dataset.mode.split(' ').includes(mode);
 	}
 
-	_type = type;
+	for (const fieldset of root.querySelectorAll('fieldset')) {
+		fieldset.disabled = false;
+	}
+	root.querySelector('.ok').disabled = false;
+	root.querySelector('.ok').textContent = {
+		create: 'Create',
+		invite: 'Invite',
+		setup: 'Apply',
+		friend: 'Done',
+		confirmation: 'OK'
+	}[mode];
+	root.querySelector('.cancel').hidden = mode === 'friend';
+	root.querySelector('.party-helper-content').scrollTop = 0;
 	centerPanel(this._host);
 };
 
-/**
- * Update party settings UI
- * @param {object} options
- * @param {boolean} editable
- */
-PartyHelper.setOptions = function setOptions(options, editable) {
-	const root = _root();
-
-	function swap(off) {
-		const on = off.parentNode.querySelector('.on');
-		const tmp = on.style.backgroundImage;
-
-		on.className = 'off';
-		off.className = 'on';
-
-		on.style.backgroundImage = off.style.backgroundImage;
-		off.style.backgroundImage = tmp;
-	}
-
-	const list = ['exp_share', 'item_share', 'item_sharing_type'];
-	const count = list.length;
-
-	for (let i = 0; i < count; ++i) {
-		if (options[list[i]] === undefined) {
-			continue;
-		}
-
-		const container = root.querySelector(`.${list[i]}`);
-		if (!container) continue;
-		const element = container.querySelector('.off');
-		if (element && options[list[i]] == element.dataset.value) {
-			swap(element);
-		}
-	}
-
-	const contentEls = root.querySelectorAll('.content');
-	if (!editable) {
-		contentEls.forEach(el => el.classList.add('disabled'));
-	} else {
-		contentEls.forEach(el => el.classList.remove('disabled'));
-	}
-};
-
-/**
- * Update friend/whisper settings UI
- * @param {object} options
- */
-PartyHelper.setFriendOptions = function setFriendOptions(options) {
-	const root = _root();
-
-	function swap(off) {
-		const on = off.parentNode.querySelector('.on');
-		on.className = 'off';
-		off.className = 'on';
-	}
-
-	const list = ['open1to1Stranger', 'open1to1Friend', 'alarm1to1'];
-	const count = list.length;
-
-	for (let i = 0; i < count; ++i) {
-		const value = options[list[i]] === true || options[list[i]] == 1;
-		const row = root.querySelector(`.${list[i]}`);
-		if (!row) continue;
-		const on = row.querySelector('.on');
-		const off = row.querySelector('.off');
-
-		if (on && off && value !== (on.dataset.value == 1)) {
-			swap(off);
-		}
-	}
-};
-
-/**
- * Get current window type
- * @returns {number}
- */
 PartyHelper.getType = function getType() {
-	return _type;
+	return currentType;
 };
 
-/**
- * Validate and process form data
- */
-function onValidate() {
-	const root = _root();
-	const PartyFriends = UIManager.getComponent('PartyFriends');
+PartyHelper.setOptions = function setOptions(options, editable) {
+	const root = this.getRoot();
+	for (const name of partySettings) {
+		const inputs = root.querySelectorAll(`input[name="${name}"]`);
+		for (const input of inputs) {
+			if (options[name] !== undefined) {
+				input.checked = Number(options[name]) === Number(input.value);
+			}
+		}
+		inputs[0].closest('fieldset').disabled = !editable;
+	}
+	root.querySelector('.ok').disabled = !editable;
+};
 
-	switch (_type) {
-		case PartyHelper.Type.CREATE: {
-			const nameInput = root.querySelector('.content .name');
-			const name = nameInput ? nameInput.value : '';
+PartyHelper.setFriendOptions = function setFriendOptions(options) {
+	const root = this.getRoot();
+	for (const name of friendSettings) {
+		root.querySelector(`input[name="${name}"]`).checked = options[name] === true || Number(options[name]) === 1;
+	}
+};
+
+PartyHelper.showConfirmation = function showConfirmation(title, message, confirm) {
+	this.append();
+	const root = this.getRoot();
+	root.querySelector('.confirmation-title').textContent = title;
+	root.querySelector('.confirmation-message').textContent = message;
+	onConfirm = confirm;
+	this.setType(PartyHelper.Type.CONFIRMATION);
+	root.querySelector('.cancel').hidden = !confirm;
+};
+
+PartyHelper.openContextMenu = function openContextMenu() {
+	ContextMenu.remove();
+	ContextMenu.append();
+	raiseAboveParty(ContextMenu);
+
+	const host = ContextMenu._host;
+	host.dataset.partyMenu = '';
+	host.addEventListener('x_remove', () => delete host.dataset.partyMenu, { once: true });
+	requestAnimationFrame(() => {
+		if (!host.isConnected || !host.hasAttribute('data-party-menu')) {
+			return;
+		}
+		const menu = ContextMenu.getRoot().querySelector('.menu');
+		const bounds = menu.getBoundingClientRect();
+		menu.style.left = `${Math.max(4, Math.min(bounds.left, window.innerWidth - bounds.width - 4))}px`;
+		menu.style.top = `${Math.max(4, Math.min(bounds.top, window.innerHeight - bounds.height - 4))}px`;
+	});
+};
+
+PartyHelper.openWhisper = function openWhisper(name) {
+	const conversation = WhisperBox.show(name);
+	conversation._host.dataset.partyWhisper = '';
+	raiseAboveParty(conversation);
+};
+
+function raiseAboveParty(child) {
+	const layer = child.stackLayer;
+	if (layer > RPG_WINDOW_LAYER) {
+		return;
+	}
+	child.setStackLayer(RPG_WINDOW_LAYER + 100);
+	child._host.addEventListener('x_remove', () => child.setStackLayer(layer), { once: true });
+}
+
+function onValidate() {
+	const root = PartyHelper.getRoot();
+	if (root.querySelector('.ok').disabled) return;
+	const party = UIManager.getComponent('PartyFriends');
+	const name = root.querySelector('.name').value;
+	const values = Object.fromEntries(
+		partySettings.map(key => [key, Number(root.querySelector(`input[name="${key}"]:checked`)?.value ?? 0)])
+	);
+
+	switch (currentType) {
+		case PartyHelper.Type.CREATE:
 			if (name.length) {
-				const itemShareOn = root.querySelector('.item_share .on');
-				const itemSharingOn = root.querySelector('.item_sharing_type .on');
-				PartyFriends.onRequestPartyCreation(
-					name,
-					itemShareOn ? parseInt(itemShareOn.dataset.value, 10) : 0,
-					itemSharingOn ? parseInt(itemSharingOn.dataset.value, 10) : 0
-				);
+				party.onRequestPartyCreation(name, values.item_share, values.item_sharing_type);
 				PartyHelper.remove();
 			}
 			break;
-		}
-
-		case PartyHelper.Type.INVITE: {
-			const nameInput = root.querySelector('.content .name');
-			const name = nameInput ? nameInput.value : '';
+		case PartyHelper.Type.INVITE:
 			if (name.length) {
-				PartyFriends.onRequestAddingMember(0, name);
+				party.onRequestAddingMember(0, name);
 			}
 			break;
-		}
-
-		case PartyHelper.Type.SETUP: {
-			const expShareOn = root.querySelector('.exp_share .on');
-			const itemShareOn = root.querySelector('.item_share .on');
-			const itemSharingOn = root.querySelector('.item_sharing_type .on');
-			PartyFriends.onRequestSettingUpdate(
-				expShareOn ? parseInt(expShareOn.dataset.value, 10) : 0,
-				itemShareOn ? parseInt(itemShareOn.dataset.value, 10) : 0,
-				itemSharingOn ? parseInt(itemSharingOn.dataset.value, 10) : 0
-			);
+		case PartyHelper.Type.SETUP:
+			party.onRequestSettingUpdate(values.exp_share, values.item_share, values.item_sharing_type);
 			PartyHelper.remove();
+			break;
+		case PartyHelper.Type.FRIEND_SETUP:
+			PartyHelper.remove();
+			break;
+		case PartyHelper.Type.CONFIRMATION: {
+			const confirm = onConfirm;
+			PartyHelper.remove();
+			confirm?.();
 			break;
 		}
 	}
 }
 
-/**
- * Hooks
- */
-PartyHelper.onCreate = function onCreate() {};
-PartyHelper.onInvite = function onInvite() {};
-PartyHelper.onSetupUpdate = function onSetUpUpdate() {};
-
-PartyHelper.mouseMode = GUIComponent.MouseMode.STOP;
-
-/**
- * Export component
- */
 export default UIManager.addComponent(PartyHelper);

@@ -23,6 +23,7 @@ import GUIComponent from 'UI/GUIComponent.js';
 import 'UI/Elements/Elements.js';
 import htmlText from './Mail.html?raw';
 import cssText from './Mail.css?raw';
+import { centerPanel } from '../RpgPanel.js';
 
 /**
  * Create Component
@@ -86,13 +87,15 @@ Mail.render = () => htmlText;
 Mail.captureKeyEvents = true;
 
 /**
- * Apply preferences once append to body
+ * Bind mail controls once.
  */
-Mail.onAppend = function OnAppend() {
+Mail.init = function init() {
 	const root = _root();
 
-	const closeBtn = root.querySelector('.close');
-	if (closeBtn) closeBtn.addEventListener('click', this.onClosePressed.bind(this));
+	for (const close of root.querySelectorAll('.close')) {
+		close.addEventListener('mousedown', event => event.stopPropagation());
+		close.addEventListener('click', () => this.onClosePressed());
+	}
 
 	const inboxBtn = root.querySelector('#inbox');
 	if (inboxBtn) inboxBtn.addEventListener('click', offCreateMessagesOnWindowMailbox);
@@ -101,7 +104,13 @@ Mail.onAppend = function OnAppend() {
 	if (writeBtn) writeBtn.addEventListener('click', openWindowCreateMessages);
 
 	const cancelBtn = root.querySelector('#create_mail_cancel');
-	if (cancelBtn) cancelBtn.addEventListener('click', offCreateMessagesOnWindowMailbox);
+	if (cancelBtn) cancelBtn.addEventListener('click', event => {
+		if (this._host.hasAttribute('data-party-mail') && this._host.hasAttribute('data-party-recipient')) {
+			this.onClosePressed();
+		} else {
+			offCreateMessagesOnWindowMailbox(event);
+		}
+	});
 
 	const sendBtn = root.querySelector('#create_mail_send');
 	if (sendBtn) sendBtn.addEventListener('click', sendCreateMessagesMail);
@@ -153,15 +162,23 @@ Mail.onAppend = function OnAppend() {
 	const zenyOkBtn = root.querySelector('#zeny_ok');
 	if (zenyOkBtn) zenyOkBtn.addEventListener('click', onValidZenyInput);
 
+	for (const header of root.querySelectorAll('.titlebar')) {
+		this.draggable(header);
+	}
+};
+
+Mail.onAppend = function onAppend() {
 	onWindowMailbox();
+	if (this._host.hasAttribute('data-party-mail')) {
+		centerPanel(this._host);
+		return;
+	}
 
 	// Apply preferences
 	const hostHeight = this._host.offsetHeight || 0;
 	const hostWidth = this._host.offsetWidth || 0;
 	this._host.style.top = `${Math.min(Math.max(0, _preferences.y), Renderer.height - hostHeight)}px`;
 	this._host.style.left = `${Math.min(Math.max(0, _preferences.x), Renderer.width - hostWidth)}px`;
-
-	this.draggable('.titlebar');
 };
 
 /**
@@ -228,6 +245,8 @@ Mail.removeZeny = function removeZeny() {
  * Remove Mail from window (and so clean up items)
  */
 Mail.onRemove = function OnRemove() {
+	delete this._host.dataset.partyMail;
+	delete this._host.dataset.partyRecipient;
 	this.list.length = 0;
 	_preferences.show = this._host.style.display !== 'none';
 	_preferences.reduce = !!_realSize;
@@ -322,32 +341,14 @@ Mail.replyNewMail = function replyNewMail(fromName) {
 /**
  * Responder to a mail from friends.
  */
-Mail.replyNewMailFriends = async function replyNewMailFriends(fromName) {
-	const root = _root();
-	Mail.append();
-	sleep(1).then(() => {
-		onWindowCreateMessages();
-		offWindowListMail();
-		const textTo = root.querySelector('.text_to');
-		if (textTo) textTo.value = fromName.replace(/^(\$|\%)/, '').replace(/\t/g, '');
-
-		const inboxBtn = root.querySelector('#inbox');
-		if (inboxBtn) {
-			inboxBtn.replaceWith(inboxBtn.cloneNode(true));
-			const newInbox = root.querySelector('#inbox');
-			if (newInbox) {
-				newInbox.disabled = false;
-				newInbox.addEventListener('click', () => {});
-			}
-		}
-
-		const cancelBtn = root.querySelector('#create_mail_cancel');
-		if (cancelBtn) {
-			cancelBtn.replaceWith(cancelBtn.cloneNode(true));
-			const newCancel = root.querySelector('#create_mail_cancel');
-			if (newCancel) newCancel.addEventListener('click', this.onClosePressed.bind(this));
-		}
-	});
+Mail.replyNewMailFriends = function replyNewMailFriends(fromName) {
+	this.prepare();
+	this._host.dataset.partyMail = '';
+	this._host.toggleAttribute('data-party-recipient', Boolean(fromName));
+	this.append();
+	if (fromName) {
+		this.replyNewMail(fromName);
+	}
 };
 
 Mail.clearFieldsItemZeny = function clearFieldsItemZeny() {
@@ -458,8 +459,9 @@ function onWindowMailbox() {
 		if (body) body.style.backgroundImage = `url(${url})`;
 	});
 
-	const title = root.querySelector('#title');
-	if (title) title.textContent = DB.getMessage(1025);
+	for (const title of root.querySelectorAll('#title, .party-mail-heading .popup-title')) {
+		title.textContent = DB.getMessage(1025, 'Mail');
+	}
 }
 
 function createMailList() {
@@ -660,8 +662,9 @@ function onWindowCreateMessages() {
 		if (body) body.style.backgroundImage = `url(${url})`;
 	});
 
-	const title = root.querySelector('#title');
-	if (title) title.textContent = DB.getMessage(1026);
+	for (const title of root.querySelectorAll('#title, .party-mail-heading .popup-title')) {
+		title.textContent = DB.getMessage(1026, 'Compose Mail');
+	}
 }
 
 function offWindowListMail() {
@@ -930,10 +933,6 @@ function onDropText(event) {
 	}
 
 	event.currentTarget.value = data;
-}
-
-function sleep(time) {
-	return new Promise(resolve => setTimeout(resolve, time));
 }
 
 /**

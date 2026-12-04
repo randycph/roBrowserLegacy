@@ -1,109 +1,118 @@
 :host {
-	width: 208px;
-	height: 110px;
-	top: 0px;
-	left: 0px;
+	width: min(410px, calc(100vw - 16px));
+	font: 600 clamp(12px, min(1.4vw, 3.6dvh), 15px)/1.25 Arial, Helvetica, sans-serif;
+}
+
+.airship-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background: #0c173338;
+	touch-action: none;
 }
 
 .PrivateAirship {
-	position: relative;
-	width: 100%;
-	height: 100%;
-	background-color: #eef3fd;
-	background-repeat: no-repeat;
-	color: #000;
-	font-size: 12px;
-}
-
-.PrivateAirship .titlebar {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 208px;
-	height: 17px;
-	cursor: move;
-}
-
-.PrivateAirship .title {
-	position: absolute;
-	top: 3px;
-	left: 18px;
-	color: #000;
-	text-shadow: 1px 1px 0 #fff;
-	white-space: nowrap;
-}
-
-.PrivateAirship .close {
-	position: absolute;
-	top: 3px;
-	right: 4px;
-	width: 11px;
-	height: 11px;
-	background-repeat: no-repeat;
-}
-
-.PrivateAirship .items {
-	position: absolute;
-	top: 0;
-	left: 0;
-}
-
-.PrivateAirship .item {
-	position: absolute;
-	left: 8px;
-	width: 192px;
-	height: 20px;
-	padding: 0 4px;
+	display: flex;
+	flex-direction: column;
 	box-sizing: border-box;
-	border: 1px solid #9eaecb;
-	border-radius: 3px;
-	background: linear-gradient(#ffffff, #dfe6f4);
-	color: #000;
-	font-size: 12px;
-	line-height: 18px;
-	text-align: center;
-	white-space: nowrap;
+	max-height: calc(100dvh - 16px);
 	overflow: hidden;
-	text-overflow: ellipsis;
+	border: 1px solid #b7c9e7;
+	border-radius: 16px;
+	background: #eef3fc;
+	box-shadow: 0 3px 10px #21365c38;
+	color: #152b52;
+}
+
+.PrivateAirship [hidden] {
+	display: none !important;
+}
+
+.airship-content {
+	min-height: 0;
+	padding: 8px;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #a9bbdb transparent;
+	touch-action: pan-y;
+}
+
+.PrivateAirship .items, .airship-confirmation {
+	display: grid;
+	gap: 6px;
+}
+
+.airship-confirmation-message {
+	margin: 0;
+	padding: 8px;
+	border: 1px solid #b7c9e7;
+	border-radius: 8px;
+	background: #f6f8fd;
+}
+
+.airship-confirmation-actions {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.airship-button {
+	min-height: 32px;
+	padding: 4px 8px;
+	border: 1px solid #b7c9e7;
+	border-radius: 8px;
+	background: #e6edf9;
+	color: inherit;
+	font: inherit;
 	cursor: pointer;
 }
 
-.PrivateAirship .item:hover {
-	background: linear-gradient(#ffffff, #c9d6ef);
+.airship-button.confirm {
+	border-color: #385d94;
+	background: #456fa8;
+	color: white;
 }
 
-.PrivateAirship .item.disabled {
-	opacity: 0.5;
+.airship-button:disabled {
+	background: #dbe4f3;
+	color: #526682;
 	cursor: default;
-	pointer-events: none;
+}
+
+.airship-button:focus-visible {
+	outline: 2px solid #366ab4;
+	outline-offset: -2px;
 }
 
 .PrivateAirship .notice {
+	margin: 6px 0 0;
+	padding: 6px 7px;
+	border-radius: 7px;
+	background: #e6edf9;
+	color: #475e7e;
+}
+
+.PrivateAirship .notice:empty {
 	display: none;
 }
 
-.PrivateAirship .notice.visible {
-	display: block;
-}
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	:host {
+		position: fixed !important;
+		inset: 0 0 0 auto !important;
+		width: min(410px, 88vw);
+		height: 100dvh;
+	}
 
-.PrivateAirship .notice-icon {
-	position: absolute;
-	top: calc(86px + var(--extra-rows-height, 0px));
-	left: 7px;
-	width: 14px;
-	height: 13px;
-	background-repeat: no-repeat;
-}
+	.ui-component-root, .PrivateAirship {
+		height: 100%;
+		max-height: none;
+	}
 
-.PrivateAirship .notice-text {
-	position: absolute;
-	top: calc(80px + var(--extra-rows-height, 0px));
-	left: 26px;
-	width: 164px;
-	height: 26px;
-	display: flex;
-	align-items: center;
-	color: #b51235;
-	line-height: 12px;
-	overflow: hidden;
+	.PrivateAirship {
+		padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+		border-radius: 11px 0 0 11px;
+	}
 }

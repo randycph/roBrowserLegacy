@@ -3,8 +3,8 @@ import MonsterTable from 'DB/Monsters/MonsterTable.js';
 import Session from 'Engine/SessionStorage.js';
 
 export function renderCharacterHeader(id, title, closeLabel = title) {
-	return `<header class="status-header">
-		<h2 id="${id}">${title}</h2>
+	return `<header class="status-header popup-heading">
+		<h2 id="${id}" class="popup-title">${title}</h2>
 		<button class="close" type="button" aria-label="Close ${closeLabel}">×</button>
 	</header>`;
 }

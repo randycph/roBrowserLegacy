@@ -1,50 +1,43 @@
-<div id="WriteRodex">
+<div id="WriteRodex" class="mail-window" role="dialog" aria-label="Compose Mail">
 	<div class="overlay"></div>
-	<div class="body" data-background="basic_interface/rodexsystem/renewal/bg_rodex_read.bmp">
-		<header class="titlebar popup-heading">
-			<img class="header-icon" src="/src/UI/Components/popup-icons/mail.png" alt="" />
-			<h2 class="popup-title">Compose Mail</h2>
-			<button type="button" class="close" aria-label="Close compose window">×</button>
-		</header>
+	<header class="titlebar popup-heading">
+		<h2 class="popup-title">Compose Mail</h2>
+		<button type="button" class="close" aria-label="Close compose window">×</button>
+	</header>
+	<div class="compose-fields mail-scroll" data-native-scrollbar>
 		<div class="sender">
-			<input class="name" />
-			<button
-				class="base validate-name"
-				data-text="3545"
-				data-background="basic_interface/rodexsystem/renewal/btn_confirm_id_empty_out.bmp"
-				data-hover="basic_interface/rodexsystem/renewal/btn_confirm_id_empty_over.bmp"
-				data-down="basic_interface/rodexsystem/renewal/btn_confirm_id_empty_press.bmp"
-			></button>
-			<span class="baloon" data-background="basic_interface/rodexsystem/renewal/bg_id_balloon.bmp"></span>
+			<label for="rodex-recipient">Recipient</label>
+			<div class="sender-controls">
+				<input class="name" id="rodex-recipient" />
+				<button type="button" class="mail-button validate-name">Check</button>
+			</div>
+			<span class="baloon"></span>
 		</div>
-		<div class="title">
+		<label class="title">
+			Subject
 			<input class="title-text" />
-		</div>
-		<div class="content">
-			<textarea class="content-text"></textarea>
-		</div>
+		</label>
+		<label class="content">
+			Message
+			<textarea class="content-text" data-native-scrollbar></textarea>
+		</label>
 		<div class="items">
+			<div class="items-heading">
+				<strong>Attachments</strong>
+				<span class="weigth-text" aria-label="Attachment weight"></span>
+			</div>
 			<div class="item-list"></div>
-			<span class="weigth" data-background="basic_interface/rodexsystem/renewal/bg_weight.bmp"></span>
-			<span class="weigth-text">0 2000</span>
 		</div>
 		<div class="zeny">
-			<span class="image" data-background="basic_interface/rodexsystem/renewal/icon_zeny.bmp"></span>
-			<input
-				type="number"
-				class="value [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-			/>
+			<label>
+				Zeny to send
+				<input type="number" class="value" />
+			</label>
 			<span class="character-zeny"></span>
 		</div>
-		<div class="footer">
-			<span type="text" class="base tax" data-background="basic_interface/rodexsystem/renewal/bg_tax.bmp"></span>
-			<span class="tax-text">0</span>
-			<button
-				class="base send"
-				data-background="basic_interface/rodexsystem/renewal/btn_reply_out.bmp"
-				data-hover="basic_interface/rodexsystem/renewal/btn_reply_over.bmp"
-				data-down="basic_interface/rodexsystem/renewal/btn_reply_press.bmp"
-			></button>
-		</div>
+	</div>
+	<div class="footer">
+		<span>Fee <strong class="tax-text">0</strong></span>
+		<button type="button" class="mail-button primary send">Send</button>
 	</div>
 </div>

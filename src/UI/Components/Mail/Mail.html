@@ -1,7 +1,11 @@
 <div id="Mail">
 	<div class="body">
 		<ui-image src="basic_interface/maillist1_bg.bmp"></ui-image>
-		<div class="titlebar">
+		<header class="titlebar popup-heading party-mail-heading">
+			<h2 class="popup-title"></h2>
+			<button class="party-mail-close close" type="button" aria-label="Close mail">×</button>
+		</header>
+		<div class="titlebar classic-mail-heading">
 			<div class="left">
 				<span class="text" id="title"><ui-text msg="1025">Mail List</ui-text></span>
 			</div>
@@ -19,8 +23,8 @@
 				<div class="flex container">
 					<div style="flex: 1">
 						<div class="flex_block btn_iw">
-							<div class="inbox" id="inbox" style="flex: 1"></div>
-							<div class="write" id="write" style="flex: 1"></div>
+							<div class="inbox" id="inbox" style="flex: 1" role="button" aria-label="Inbox"></div>
+							<div class="write" id="write" style="flex: 1" role="button" aria-label="Compose Mail"></div>
 						</div>
 					</div>
 
@@ -49,7 +53,7 @@
 									<span><ui-text msg="1099">To</ui-text></span> :</span
 								>
 								<div style="flex: 4">
-									<input class="text_to" type="text" value="" maxlength="50" />
+									<input class="text_to" aria-label="Recipient" type="text" value="" maxlength="50" />
 								</div>
 							</div>
 							<div class="title_create_mail">
@@ -57,11 +61,11 @@
 									<span><ui-text msg="1100">Title</ui-text></span> :</span
 								>
 								<div style="flex: 4">
-									<input class="input_title" type="text" value="" maxlength="50" />
+									<input class="input_title" aria-label="Subject" type="text" value="" maxlength="50" />
 								</div>
 							</div>
 							<div class="email_body">
-								<textarea class="textarea_mail" maxlength="198"></textarea>
+								<textarea class="textarea_mail" aria-label="Message" maxlength="198"></textarea>
 							</div>
 							<div class="block_zeny_item">
 								<ui-button

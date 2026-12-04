@@ -1,11 +1,10 @@
 <div class="mail-backdrop" aria-hidden="true"></div>
-<div id="Rodex" role="dialog" aria-label="Mail">
+<div id="Rodex" class="mail-window" role="dialog" aria-modal="true" aria-label="Mail">
 	<header class="popup-heading">
-		<img class="header-icon" src="/src/UI/Components/popup-icons/mail.png" alt="" />
 		<h1 class="popup-title">Mail</h1>
 		<button type="button" class="close" aria-label="Close mail">×</button>
 	</header>
-	<div class="rodex-list" tabindex="0" aria-label="Messages">
+	<div class="rodex-list mail-scroll" data-native-scrollbar tabindex="0" aria-label="Messages">
 		<ul class="mail-list"></ul>
 		<p class="mail-empty" role="status" hidden>No messages.</p>
 	</div>
@@ -18,7 +17,7 @@
 			</div>
 			<div class="mail-action">
 				<span class="mail-date"></span>
-				<button type="button" class="claim mail-claim" hidden>Collect</button>
+				<button type="button" class="claim mail-claim mail-button primary" hidden>Collect</button>
 			</div>
 		</li>
 	</template>

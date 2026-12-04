@@ -1,24 +1,33 @@
-<div id="ReadRodex" role="dialog" aria-label="Mail message">
+<div class="mail-backdrop" aria-hidden="true"></div>
+<div id="ReadRodex" class="mail-window" role="dialog" aria-modal="true" aria-label="Mail message">
 	<header class="titlebar popup-heading">
-		<img class="header-icon" src="/src/UI/Components/popup-icons/mail.png" alt="" />
 		<h2 class="popup-title">Mail message</h2>
 		<div class="popup-heading-actions">
-			<button type="button" class="delete">Delete</button>
+			<button type="button" class="delete mail-button">Delete</button>
 			<button type="button" class="close" aria-label="Close message">×</button>
 		</div>
 	</header>
-	<div class="message-scroll" tabindex="0" aria-label="Message content">
+	<div class="message-scroll mail-scroll" data-native-scrollbar tabindex="0" aria-label="Message content">
 		<h2 class="title-text"></h2>
 		<p class="name"></p>
 		<p class="sent-date"></p>
 		<p class="content-text"></p>
 		<div class="attachment-row">
 			<div class="item-list" aria-label="Attached items"></div>
-			<button type="button" class="get-content claim">Claim items</button>
+			<button type="button" class="get-content claim mail-button primary">Claim items</button>
 		</div>
 		<div class="attachment-row">
 			<span class="value"></span>
-			<button type="button" class="get-zeny claim">Claim zeny</button>
+			<button type="button" class="get-zeny claim mail-button primary">Claim zeny</button>
 		</div>
+	</div>
+	<div class="delete-confirm" hidden>
+		<section class="delete-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirm-title">
+			<h3 id="delete-confirm-title"></h3>
+			<div class="delete-confirm-actions">
+				<button class="mail-button delete-cancel" type="button">Cancel</button>
+				<button class="mail-button primary delete-accept" type="button">Delete</button>
+			</div>
+		</section>
 	</div>
 </div>

@@ -398,3 +398,173 @@
 #Mail .body .clear {
 	clear: both;
 }
+
+#Mail .party-mail-heading {
+	display: none;
+}
+
+:host([data-party-mail]) {
+	width: min(440px, calc(100vw - 16px));
+	font: 600 clamp(12px, min(1.4vw, 3.6dvh), 15px)/1.25 Arial, Helvetica, sans-serif;
+}
+
+:host([data-party-mail]) #Mail {
+	width: 100% !important;
+	height: auto !important;
+	color: #152b52;
+}
+
+:host([data-party-mail]) #Mail .body {
+	display: flex;
+	flex-direction: column;
+	width: auto;
+	height: auto;
+	max-height: calc(100dvh - 16px);
+	overflow: hidden;
+	border: 1px solid #b7c9e7;
+	border-radius: 15px;
+	background: #eef3fc !important;
+	box-shadow: 0 3px 10px #21365c38;
+}
+
+:host([data-party-mail]) #Mail :is(.classic-mail-heading, .body > ui-image) {
+	display: none;
+}
+
+:host([data-party-mail]) #Mail .party-mail-heading {
+	display: flex;
+	width: auto;
+	height: calc(var(--popup-heading-height) + var(--popup-heading-inset, 0px));
+}
+
+:host([data-party-mail]) #Mail .clear {
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: #a9bbdb transparent;
+}
+
+:host([data-party-mail]) #Mail .container {
+	width: auto;
+	height: auto;
+}
+
+:host([data-party-mail]) #Mail .clear > .container {
+	padding: 8px;
+}
+
+:host([data-party-recipient]) #Mail .btn_iw {
+	display: none;
+}
+
+:host([data-party-mail]) #Mail .btn_iw {
+	height: auto;
+	margin: 0 5px 0 0;
+}
+
+:host([data-party-mail]) #Mail :is(.inbox, .write) {
+	min-height: 28px;
+	padding: 4px;
+	border: 1px solid #b7c9e7;
+	border-radius: 7px;
+	background: #e6edf9;
+	cursor: pointer;
+}
+
+:host([data-party-mail]) #Mail .inbox::before { content: 'Inbox'; }
+:host([data-party-mail]) #Mail .write::before { content: 'Compose'; }
+
+:host([data-party-mail]) #Mail .list_mail {
+	flex: 1;
+	min-width: 0;
+}
+
+:host([data-party-mail]) #Mail .block_create_mail {
+	margin: 0;
+}
+
+:host([data-party-mail]) #Mail :is(.to_create_mail, .title_create_mail, .email_body, .block_zeny_item) {
+	align-items: center;
+	gap: 5px;
+	margin: 0 0 6px;
+}
+
+:host([data-party-mail]) #Mail .block_send_cancel {
+	margin: 6px 0 0;
+}
+
+:host([data-party-mail]) #Mail :is(.text_to_title, .text_title_create_mail) {
+	width: auto;
+	height: auto;
+	color: inherit;
+	text-align: start;
+}
+
+:host([data-party-mail]) #Mail :is(.text_to, .input_title, .textarea_mail, .input_zeny_amt) {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 30px;
+	padding: 4px 7px;
+	border: 1px solid #b7c9e7;
+	border-radius: 7px;
+	background: #f6f8fd;
+	color: inherit;
+	font: inherit;
+	user-select: text;
+}
+
+:host([data-party-mail]) #Mail .textarea_mail {
+	height: clamp(90px, 30dvh, 205px);
+	overflow: auto;
+}
+
+:host([data-party-mail]) #Mail :is(.add_zeny, .create_mail_btn) {
+	width: auto !important;
+	min-height: 30px;
+	height: auto;
+	margin: 0 3px 0 0 !important;
+	padding: 4px 7px;
+	border: 1px solid #b7c9e7;
+	border-radius: 8px;
+	background: #e6edf9 !important;
+	color: #152b52;
+	font: inherit;
+	cursor: pointer;
+}
+
+:host([data-party-mail]) #Mail #create_mail_send {
+	background: #456fa8 !important;
+	color: white;
+}
+
+:host([data-party-mail]) #Mail #create_mail_send:disabled {
+	background: #dbe4f3 !important;
+	color: #526682;
+}
+
+:host([data-party-mail]) #Mail #create_mail_send::before { content: 'Send'; }
+:host([data-party-mail]) #Mail #create_mail_cancel::before { content: 'Cancel'; }
+:host([data-party-mail]) #Mail #zeny_amt::before { content: 'Add Zeny'; }
+:host([data-party-mail]) #Mail #zeny_ok::before { content: 'Set Zeny'; }
+
+:host([data-party-mail]) #Mail :is(.block_zeny, .block_item) { margin: 0; }
+:host([data-party-mail]) #Mail .input_zeny_amt { max-width: 12ch; }
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	:host([data-party-mail]) {
+		position: fixed !important;
+		inset: 0 0 0 auto !important;
+		width: min(440px, 88vw);
+		height: 100dvh;
+	}
+
+	:host([data-party-mail]) :is(.ui-component-root, #Mail, #Mail .body) {
+		height: 100% !important;
+		max-height: none;
+	}
+
+	:host([data-party-mail]) #Mail .body {
+		border-radius: 11px 0 0 11px;
+		padding-inline-end: env(safe-area-inset-right, 0px);
+	}
+}

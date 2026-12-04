@@ -94,23 +94,11 @@ class Background {
 	 * @param {Array} loading - Array of loading filenames stored in clientinfo.xml
 	 */
 	static init(loading) {
-		let i;
-
+		Background._loading = loading ?? [];
 		Background._progress = 0;
 		_canvas.style.zIndex = '1';
 
 		render();
-
-		if (loading) {
-			Background._loading = loading;
-			return;
-		}
-
-		// Generate default loadings
-		Background._loading.length = 10;
-		for (i = 1; i <= 10; ++i) {
-			Background._loading[i - 1] = `loading${i < 10 ? '0' + i : i}.jpg`;
-		}
 	}
 
 	/**
@@ -243,23 +231,31 @@ class Background {
 	 * @param {function} callback once the background is display (optional)
 	 */
 	static setLoginBackground(callback) {
+		Background.#setBrowserBackground('/applications/pwa/assets/login-snowball.jpg', callback);
+	}
+
+	static #setBrowserBackground(url, callback) {
 		const exist = !!_container.parentNode;
 		Background._progress = -1;
 		Background._removal = null;
 		_container.innerHTML = '';
 		Object.assign(_container.style, {
-			backgroundImage: "url('/applications/pwa/assets/login-snowball.jpg')",
+			backgroundImage: `url("${url}")`,
 			backgroundSize: 'cover',
 			backgroundPosition: 'center'
 		});
 		render();
-		if (!exist) {
-			transition(() => {
-				document.body.appendChild(_container);
-				document.body.appendChild(_canvas);
-				if (callback) callback();
-			});
-		} else if (callback) callback();
+
+		if (exist) {
+			callback?.();
+			return;
+		}
+
+		transition(() => {
+			document.body.appendChild(_container);
+			document.body.appendChild(_canvas);
+			callback?.();
+		});
 	}
 
 	/**
@@ -268,16 +264,20 @@ class Background {
 	 * @param {function} callback once the loading is display (optional)
 	 */
 	static setLoading(callback) {
-		const index = Math.floor(Math.random() * Background._loading.length);
-
-		Background.setImage(Background._loading[index] || 'loading01.jpg', () => {
+		const showProgress = () => {
 			_canvas.style.zIndex = '999';
-			Background.setPercent(0.0);
+			Background.setPercent(0);
+			callback?.();
+		};
 
-			if (callback) {
-				callback();
-			}
-		});
+		if (Background._loading.length) {
+			const index = Math.floor(Math.random() * Background._loading.length);
+			Background.setImage(Background._loading[index], showProgress);
+			return;
+		}
+
+		const artwork = new URL('./loading-chibi-adventurers.webp', import.meta.url);
+		Background.#setBrowserBackground(artwork.href, showProgress);
 	}
 
 	/**

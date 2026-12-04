@@ -1,15 +1,18 @@
-<div class="PrivateAirship" data-background="private_airplane/bg_pay.bmp">
-	<div class="titlebar">
-		<div class="title"><ui-text msg="3330">Payment</ui-text></div>
-		<ui-button
-			class="close"
-			bg="basic_interface/sys_close_off.bmp"
-			hover="basic_interface/sys_close_on.bmp"
-		></ui-button>
-	</div>
-	<div class="items"></div>
-	<div class="notice">
-		<div class="notice-icon" data-background="private_airplane/ico_notic.bmp"></div>
-		<div class="notice-text"></div>
+<div class="airship-backdrop" aria-hidden="true"></div>
+<div class="PrivateAirship" role="dialog" aria-modal="true" aria-labelledby="airship-title">
+	<header class="titlebar popup-heading">
+		<h2 class="popup-title" id="airship-title">Airship Payment</h2>
+		<button class="close" type="button" aria-label="Close Airship Payment">×</button>
+	</header>
+	<div class="airship-content" data-native-scrollbar>
+		<div class="items"></div>
+		<p class="notice" role="status"></p>
+		<section class="airship-confirmation" hidden>
+			<p class="airship-confirmation-message"></p>
+			<div class="airship-confirmation-actions">
+				<button class="airship-button cancel" type="button">Cancel</button>
+				<button class="airship-button confirm" type="button">Confirm payment</button>
+			</div>
+		</section>
 	</div>
 </div>

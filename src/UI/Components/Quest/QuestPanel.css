@@ -37,33 +37,6 @@
 	display: none !important;
 }
 
-.quest-panel .popup-heading {
-	box-sizing: border-box;
-	min-height: clamp(40px, 8dvh, 57px);
-	padding: 4px 9px 4px 15px;
-	border-bottom: 1px solid var(--quest-border);
-	background: #c3d4ef;
-}
-
-.quest-panel .popup-title {
-	color: var(--quest-ink);
-	font-size: clamp(16px, 4dvh, 24px);
-	letter-spacing: normal;
-}
-
-.quest-panel .popup-heading .close {
-	display: grid;
-	place-items: center;
-	width: clamp(27px, 7dvh, 40px);
-	height: clamp(27px, 7dvh, 40px);
-	border: 1px solid var(--quest-border);
-	border-radius: 10px;
-	background: #f0f6ff;
-	box-shadow: none;
-	color: #284972;
-	font: 700 clamp(22px, 5.6dvh, 34px)/1 Arial, sans-serif;
-}
-
 .quest-layout {
 	display: grid;
 	grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
@@ -366,10 +339,6 @@ button.quest-reward,
 		max-height: none;
 		padding-inline-end: env(safe-area-inset-right, 0px);
 		border-radius: 11px 0 0 11px;
-	}
-
-	.quest-panel .popup-heading {
-		padding-block-start: max(4px, env(safe-area-inset-top, 0px));
 	}
 
 	.quest-layout {

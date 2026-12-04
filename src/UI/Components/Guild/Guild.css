@@ -40,32 +40,6 @@
 	box-shadow: 0 3px 10px #21365c38;
 }
 
-#Guild .popup-heading {
-	min-height: clamp(40px, 8dvh, 57px);
-	padding: 4px 9px 4px 15px;
-	border-bottom: 1px solid var(--guild-border);
-	background: #c3d4ef;
-}
-
-#Guild .popup-title {
-	color: var(--guild-ink);
-	font-size: clamp(16px, 4dvh, 24px);
-	letter-spacing: normal;
-}
-
-#Guild .popup-heading .close {
-	display: grid;
-	place-items: center;
-	width: clamp(27px, 7dvh, 40px);
-	height: clamp(27px, 7dvh, 40px);
-	border: 1px solid var(--guild-border);
-	border-radius: 10px;
-	background: #f0f6ff;
-	box-shadow: none;
-	color: #284972;
-	font: 700 clamp(22px, 5.6dvh, 34px)/1 Arial, sans-serif;
-}
-
 #Guild .tabs {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -533,7 +507,7 @@
 
 	#Guild {
 		border-radius: 12px 0 0 12px;
-		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+		padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
 	}
 
 	#Guild .tabs {

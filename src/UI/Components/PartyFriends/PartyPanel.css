@@ -32,33 +32,6 @@
 	font: 600 clamp(12px, min(1.3vw, 3.5dvh), 15px)/1.25 Arial, Helvetica, sans-serif;
 }
 
-#PartyFriends .popup-heading {
-	box-sizing: border-box;
-	min-height: clamp(40px, 8dvh, 57px);
-	padding: 4px 9px 4px 15px;
-	border-bottom: 1px solid var(--party-border);
-	background: #c3d4ef;
-}
-
-#PartyFriends .popup-title {
-	color: var(--party-ink);
-	font-size: clamp(16px, 4dvh, 24px);
-	letter-spacing: normal;
-}
-
-#PartyFriends .popup-heading .close {
-	display: grid;
-	place-items: center;
-	width: clamp(27px, 7dvh, 40px);
-	height: clamp(27px, 7dvh, 40px);
-	border: 1px solid var(--party-border);
-	border-radius: 10px;
-	background: #f0f6ff;
-	box-shadow: none;
-	color: #284972;
-	font: 700 clamp(22px, 5.6dvh, 34px)/1 Arial, sans-serif;
-}
-
 #PartyFriends .party-toolbar {
 	display: flex;
 	flex: none;
@@ -234,10 +207,6 @@
 		max-height: none;
 		padding-inline-end: env(safe-area-inset-right, 0px);
 		border-radius: 11px 0 0 11px;
-	}
-
-	#PartyFriends .popup-heading {
-		padding-block-start: max(4px, env(safe-area-inset-top, 0px));
 	}
 
 	#PartyFriends .navigation {
