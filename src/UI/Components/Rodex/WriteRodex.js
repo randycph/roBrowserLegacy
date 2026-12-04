@@ -19,7 +19,7 @@ import GUIComponent from 'UI/GUIComponent.js';
 import htmlText from './WriteRodex.html?raw';
 import cssText from './WriteRodex.css?raw';
 import mailWindowCss from './MailWindow.css?raw';
-import InputBox from 'UI/Components/InputBox/InputBox.js';
+import MailAttachmentQuantity from './MailAttachmentQuantity.js';
 import { trackMailViewport } from 'UI/Components/Rodex/Rodex.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 
@@ -131,7 +131,10 @@ WriteRodex.characterInfo = function characterInfo(pkt) {
 	WriteRodex.CharID = pkt.CharID;
 };
 
+WriteRodex.onRemove = () => MailAttachmentQuantity.remove();
+
 function onClickClose(e) {
+	MailAttachmentQuantity.remove();
 	e.stopImmediatePropagation();
 	const root = _root();
 
@@ -383,32 +386,12 @@ function onDrop(event) {
 		return;
 	}
 
-	// Have to specify how much
 	if (item.count > 1) {
-		InputBox.append();
-		raiseAttachmentDialog(InputBox);
-		InputBox.setType('item', false, item.count, item.ITID);
-
-		InputBox.onSubmitRequest = function OnSubmitRequest(count) {
-			InputBox.remove();
-			switch (data.from) {
-				case 'Inventory':
-					Inventory.reqMoveItemToWriteRodex(item.index, parseInt(count, 10));
-					break;
-				default:
-				//cant do this action
-			}
-		};
+		MailAttachmentQuantity.open(item, count => Inventory.reqMoveItemToWriteRodex(item.index, count));
 		return;
 	}
 
-	switch (data.from) {
-		case 'Inventory':
-			Inventory.reqMoveItemToWriteRodex(item.index, 1);
-			break;
-		default:
-		//cant do this action
-	}
+	Inventory.reqMoveItemToWriteRodex(item.index, 1);
 }
 
 /**

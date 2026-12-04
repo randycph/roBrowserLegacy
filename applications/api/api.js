@@ -421,7 +421,7 @@
 
 				if (!document.querySelector('script[type="importmap"]')) {
 					var sharedScript = document.createElement('script');
-					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=ui-refresh-20261204';
+					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=mail-quantity-20261204';
 					sharedScript.dataset.projectRoot = projectRoot;
 					sharedScript.onload = function () {
 						if (!document.querySelector('script[data-api="robrowser-main"]')) {

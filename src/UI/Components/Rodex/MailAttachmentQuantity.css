@@ -1,0 +1,54 @@
+:host {
+	--mail-width: 360px;
+	--mail-height: 228px;
+	--mail-dock-width: 420px;
+}
+
+.quantity-fields {
+	display: grid;
+	align-content: start;
+	gap: 6px;
+	padding: 12px;
+}
+
+.item-name,
+.available {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.item-name {
+	margin-bottom: 4px;
+	font-weight: 800;
+}
+
+.available {
+	color: var(--mail-muted);
+}
+
+.quantity-fields input {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 35px;
+	padding: 4px 9px;
+	border: 1px solid var(--mail-border);
+	border-radius: 8px;
+	background: var(--mail-field);
+	color: var(--mail-ink);
+	font: inherit;
+	font-size: max(16px, 1em);
+}
+
+.quantity-actions {
+	display: flex;
+	flex: none;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 8px 12px;
+	border-top: 1px solid var(--mail-border);
+	background: var(--mail-raised);
+}
+
+.quantity-actions button {
+	min-width: 76px;
+}

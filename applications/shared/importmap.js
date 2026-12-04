@@ -187,8 +187,10 @@
     ]
   ],
   "src/UI/Components/Mail/Mail.js": [
-    "v=ui-refresh-20261204",
-    []
+    "v=mail-quantity-20261204",
+    [
+      "v=ui-refresh-20261204"
+    ]
   ],
   "src/UI/Components/Navigation/Navigation.css": [
     "raw&v=ui-refresh-20261204",
@@ -268,6 +270,18 @@
       "raw&v=quest-layout-20261203"
     ]
   ],
+  "src/UI/Components/Rodex/MailAttachmentQuantity.css": [
+    "raw&v=mail-quantity-20261204",
+    []
+  ],
+  "src/UI/Components/Rodex/MailAttachmentQuantity.html": [
+    "raw&v=mail-quantity-20261204",
+    []
+  ],
+  "src/UI/Components/Rodex/MailAttachmentQuantity.js": [
+    "v=mail-quantity-20261204",
+    []
+  ],
   "src/UI/Components/Rodex/MailWindow.css": [
     "raw&v=ui-refresh-20261204",
     [
@@ -329,8 +343,10 @@
     ]
   ],
   "src/UI/Components/Rodex/WriteRodex.js": [
-    "v=ui-refresh-20261204",
-    []
+    "v=mail-quantity-20261204",
+    [
+      "v=ui-refresh-20261204"
+    ]
   ],
   "src/UI/Components/SkillList/PlayerSkillList.css": [
     "raw&v=ui-refresh-20261204",

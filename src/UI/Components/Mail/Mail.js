@@ -14,7 +14,7 @@ import Client from 'Core/Client.js';
 import Session from 'Engine/SessionStorage.js';
 import Renderer from 'Renderer/Renderer.js';
 import KEYS from 'Controls/KeyEventHandler.js';
-import InputBox from 'UI/Components/InputBox/InputBox.js';
+import MailAttachmentQuantity from '../Rodex/MailAttachmentQuantity.js';
 import ItemInfo from 'UI/Components/ItemInfo/ItemInfo.js';
 import Inventory from 'UI/Components/Inventory/Inventory.js';
 import ChatBox from 'UI/Components/ChatBox/ChatBox.js';
@@ -245,6 +245,7 @@ Mail.removeZeny = function removeZeny() {
  * Remove Mail from window (and so clean up items)
  */
 Mail.onRemove = function OnRemove() {
+	MailAttachmentQuantity.remove();
 	delete this._host.dataset.partyMail;
 	delete this._host.dataset.partyRecipient;
 	this.list.length = 0;
@@ -364,6 +365,8 @@ Mail.clearFieldsItemZeny = function clearFieldsItemZeny() {
 };
 
 Mail.onKeyDown = function onKeyDown(event) {
+	if (MailAttachmentQuantity.__active) return;
+
 	const shadow = this._shadow || this._host;
 	const focused = shadow ? shadow.activeElement : null;
 
@@ -753,21 +756,18 @@ function onDrop(event) {
 	}
 
 	if (item.count > 1) {
-		InputBox.append();
-		InputBox.setType('number', false, item.count);
-		InputBox.onSubmitRequest = function OnSubmitRequest(count) {
-			InputBox.remove();
+		MailAttachmentQuantity.open(item, count => {
 			Mail.parseMailWinopen(1);
 
 			if (data.from == 'Inventory') {
-				Inventory.removeItem(item.index, parseInt(count, 10));
+				Inventory.removeItem(item.index, count);
 			}
 
-			Mail.parseMailSetattach(item.index, parseInt(count, 10));
+			Mail.parseMailSetattach(item.index, count);
 			_preferences.item_add_email = item;
-			_preferences.item_add_email.count = parseInt(count, 10);
+			_preferences.item_add_email.count = count;
 			_preferences.save();
-		};
+		});
 		return;
 	}
 

@@ -1,0 +1,17 @@
+<div class="mail-backdrop" aria-hidden="true"></div>
+<form class="mail-window" role="dialog" aria-modal="true" aria-labelledby="mail-attachment-title">
+	<header class="popup-heading">
+		<h2 class="popup-title" id="mail-attachment-title">Attachment Quantity</h2>
+		<button type="button" class="close" aria-label="Close attachment quantity">×</button>
+	</header>
+	<div class="quantity-fields mail-scroll" data-native-scrollbar>
+		<p class="item-name"></p>
+		<label for="mail-attachment-quantity">Quantity</label>
+		<input id="mail-attachment-quantity" type="number" inputmode="numeric" min="1" step="1" required aria-describedby="mail-attachment-available" />
+		<p id="mail-attachment-available" class="available"></p>
+	</div>
+	<footer class="quantity-actions">
+		<button type="button" class="mail-button cancel">Cancel</button>
+		<button type="submit" class="mail-button primary">Attach</button>
+	</footer>
+</form>
