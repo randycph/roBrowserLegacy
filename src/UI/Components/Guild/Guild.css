@@ -211,17 +211,20 @@
 }
 
 #Guild .guild-emblem {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 24px auto;
 	align-items: center;
-	gap: 8px;
+	gap: 6px 8px;
 }
 
-#Guild .emblem {
-	flex: 1;
+#Guild .emblem-help {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: #475e7e;
+	font-size: .9em;
 }
 
 #Guild .emblem_container {
-	flex: 0 0 24px;
 	height: 24px;
 	border-radius: 4px;
 	background: #d9e5f7 no-repeat;
@@ -528,5 +531,67 @@
 @media (orientation: landscape) and (max-width: 670px) {
 	#Guild .tabs {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.emblem-warning {
+	box-sizing: border-box;
+	width: min(380px, calc(100vw - 16px));
+	max-height: calc(100dvh - 16px);
+	padding: 0;
+	overflow: auto;
+	border: 1px solid #b4c7e6;
+	border-radius: 12px;
+	background: #eef3fc;
+	color: #152b52;
+	box-shadow: 0 3px 10px #21365c38;
+}
+
+.emblem-warning::backdrop {
+	background: #0c173338;
+}
+
+.emblem-warning-text {
+	margin: 0;
+	padding: 14px 15px;
+}
+
+.emblem-warning-actions {
+	display: flex;
+	justify-content: flex-end;
+	padding: 8px 10px;
+	border-top: 1px solid #b4c7e6;
+}
+
+.emblem-warning-ok {
+	min-width: 68px;
+	min-height: 32px;
+	border: 1px solid #385d94;
+	border-radius: 8px;
+	background: #456fa8;
+	color: white;
+	font: inherit;
+	cursor: pointer;
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))) {
+	.emblem-warning {
+		inset: 0 0 0 auto;
+		margin: 0;
+		width: min(380px, 88vw);
+		height: 100dvh;
+		max-height: none;
+		border-radius: 12px 0 0 12px;
+	}
+
+	.emblem-warning form {
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+	}
+
+	.emblem-warning-actions {
+		margin-top: auto;
+		padding-bottom: max(8px, env(safe-area-inset-bottom));
 	}
 }

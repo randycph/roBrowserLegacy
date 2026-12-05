@@ -22,7 +22,6 @@ import cssText from './WorldMap.css?raw';
 import Navigation from 'UI/Components/Navigation/Navigation.js';
 import {
 	renderWorldMapMonsterPanel,
-	createWorldMapRecommendedLevelBadge,
 	createWorldMapMonsterLevelRange
 } from './WorldMapMonsterTooltip.js';
 import { renderWorldMapServiceOverlay, clearWorldMapServiceOverlay } from './WorldMapServiceOverlay.js';
@@ -60,6 +59,17 @@ let _partyMembersByMap = {};
 let _hoveredSection = null;
 
 let _activeWorldMapData = null;
+let _mapRequest = 0;
+let _zoom = 1;
+let _dungeonSites = [];
+let _selection = null;
+let _chosenSites = [];
+let _sections = [];
+const MAP_ZOOM_STEPS = [1, 1.65, 2.4];
+const OVERVIEW_TOWNS = new Map([
+	['prontera', 'Prontera'], ['geffen', 'Geffen'], ['aldebaran', 'Al De Baran'],
+	['payon', 'Payon'], ['alberta', 'Alberta'], ['morocc', 'Morroc'], ['hugel', 'Hugel']
+]);
 let _navigationRoute = null;
 let _routeListenerAttached = false;
 const _worldRouteIconURI = {};
@@ -80,19 +90,30 @@ WorldMap.init = function init() {
 	}
 	const map = root.querySelector('.map');
 	new ResizeObserver(resizeMap).observe(map);
+	const content = root.querySelector('.map .content');
+	map.addEventListener('scroll', () => {
+		clearWorldMapServiceState();
+		hideTooltip();
+	}, { passive: true });
+	for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+		map.addEventListener(type, event => event.stopPropagation(), { passive: true });
+	}
+	root.querySelector('.zoom-in').addEventListener('click', () => changeMapZoom(1));
+	root.querySelector('.zoom-out').addEventListener('click', () => changeMapZoom(-1));
+	root.querySelector('.navigate-selection').addEventListener('click', navigateToSelection);
 	root.querySelector('#WorldMaps').addEventListener('change', onSelect);
 	root.querySelector('.togglemaps').addEventListener('click', onToggleMaps);
 	root.querySelector('.showlvl').addEventListener('change', onShowLVL);
 	root.querySelector('.close').addEventListener('click', onClose);
 
-	const content = root.querySelector('.map .content');
 	if (content) {
 		content.addEventListener('click', onWorldMapSectionClick);
 		content.addEventListener('mouseover', onWorldMapMouseOver);
 		content.addEventListener('mouseout', onWorldMapMouseOut);
 	}
 
-	WorldMap.showLVLMode = false;
+	WorldMap.showLVLMode = true;
+	WorldMap.showAllMaps = true;
 };
 
 /**
@@ -133,7 +154,9 @@ function selectMap(name = null) {
 		}
 	}
 	// load map image asset and render it
+	const request = ++_mapRequest;
 	Client.loadFile(DB.INTERFACE_PATH + name, data => {
+		if (request !== _mapRequest || !WorldMap._host?.isConnected) return;
 		// find map data by name and render it
 		for (const map of MAPS) {
 			if (map.id === name) {
@@ -154,7 +177,7 @@ function resizeMap() {
 	const frame = root.querySelector('.map');
 	if (!mapContainer || !frame.clientWidth || !frame.clientHeight) return;
 
-	const scale = Math.min(frame.clientWidth / C_BASEWIDTH, frame.clientHeight / C_BASEHEIGHT);
+	const scale = Math.min(frame.clientWidth / C_BASEWIDTH, frame.clientHeight / C_BASEHEIGHT) * _zoom;
 	const width = `${Math.floor(C_BASEWIDTH * scale)}px`;
 	const height = `${Math.floor(C_BASEHEIGHT * scale)}px`;
 	if (mapContainer.style.width === width && mapContainer.style.height === height) return;
@@ -162,18 +185,38 @@ function resizeMap() {
 	hideTooltip();
 	mapContainer.style.width = width;
 	mapContainer.style.height = height;
+	renderOverviewMarkers(mapContainer);
 }
 
-/**
- * When worldmap container is clicked
- * @param {*} e
- */
-function onWorldMapSectionClick(e) {
-	const section = e.target.closest('.section');
-	if (!section) return;
+function changeMapZoom(direction, center) {
+	const root = WorldMap.getRoot();
+	const frame = root.querySelector('.map');
+	const view = root.querySelector('.map-view');
+	if (!view) return;
+	const zoomIndex = Math.max(0, Math.min(MAP_ZOOM_STEPS.length - 1, MAP_ZOOM_STEPS.indexOf(_zoom) + direction));
+	const oldBounds = view.getBoundingClientRect();
+	const frameBounds = frame.getBoundingClientRect();
+	const x = center ? center.x / C_BASEWIDTH : (frameBounds.left + frame.clientWidth / 2 - oldBounds.left) / oldBounds.width;
+	const y = center ? center.y / C_BASEHEIGHT : (frameBounds.top + frame.clientHeight / 2 - oldBounds.top) / oldBounds.height;
+	_zoom = MAP_ZOOM_STEPS[zoomIndex];
+	resizeMap();
+	frame.scrollLeft = view.offsetLeft + x * view.offsetWidth - frame.clientWidth / 2;
+	frame.scrollTop = view.offsetTop + y * view.offsetHeight - frame.clientHeight / 2;
+	root.querySelector('.zoom-in').disabled = zoomIndex === MAP_ZOOM_STEPS.length - 1;
+	root.querySelector('.zoom-out').disabled = zoomIndex === 0;
+}
 
-	const displayName = section.getAttribute('data-displayname') || '';
-	const mapId = section.id;
+function onWorldMapSectionClick(event) {
+	const section = event.target.closest('.section');
+	if (!section) return;
+	const entry = _sections.find(item => item.element === section);
+	if (entry) selectMapLocation(entry);
+}
+
+function navigateToSelection() {
+	if (!_selection) return;
+	const mapId = _selection.data.id;
+	const displayName = _selection.name;
 
 	Navigation.show();
 	const input = Navigation.getRoot().querySelector('.search-input');
@@ -707,7 +750,7 @@ function onWorldMapMouseOver(e) {
 	const section = e.target.closest('.section');
 	if (!section || section === _hoveredSection) return;
 	_hoveredSection = section;
-	showTooltip(section);
+	if (!WorldMap.showLVLMode) showTooltip(section);
 	const mapView = section.closest('.map-view');
 	if (mapView) {
 		renderWorldMapServiceOverlay({
@@ -832,153 +875,144 @@ function createWorldMapView(map, imgData) {
 	mapView.setAttribute('data-name', map.name);
 	worldmap.appendChild(mapView);
 
-	const dgMapPositions = {};
-	for (const section of map.maps) {
-		if (section.type !== undefined && section.type === 1) {
-			dgMapPositions[section.index] = {
-				W: section.width,
-				H: section.height,
-				x: section.left + section.width / 2,
-				y: section.top + section.height / 2
-			};
+	const visibleSections = map.maps.filter(section =>
+		(isEpisodeInRange(section, WorldMap.settings.episode) || WorldMap.settings.add.includes(section.id)) &&
+		!WorldMap.settings.remove.includes(section.id)
+	);
+	const dungeonAnchors = new Map();
+	for (const section of visibleSections) {
+		if (section.type === 1 && !dungeonAnchors.has(section.index)) dungeonAnchors.set(section.index, section);
+	}
+	_sections = [];
+	const usedIds = new Set();
+	for (const data of visibleSections) {
+		if (!data.id || data.type === 1 || usedIds.has(data.id)) continue;
+		usedIds.add(data.id);
+		const element = document.createElement('button');
+		const dungeon = dungeonAnchors.get(data.index);
+		const town = OVERVIEW_TOWNS.get(data.id);
+		const name = (dungeon && data.name) || DB.getMapInfo(data.id + '.rsw')?.displayName || data.name || data.id;
+		element.type = 'button';
+		element.id = data.id;
+		element.className = 'section';
+		element.dataset.displayname = name;
+		element.setAttribute('aria-label', name);
+		// Keyboard users reach dungeon markers and overview towns directly.
+		element.tabIndex = town ? 0 : -1;
+		element.classList.toggle('currentmap', currentMap === data.id);
+		element.classList.toggle('membersonmap', Boolean(_partyMembersByMap[data.id]));
+		element.classList.toggle('allmapvisible', WorldMap.showAllMaps);
+		if (town) {
+			const label = document.createElement('span');
+			label.className = 'overview-town';
+			label.textContent = town;
+			element.appendChild(label);
 		}
+		setRouteOverlayBaseRect(element, data);
+		_sections.push({ data, element, name, dungeon });
+		mapView.appendChild(element);
 	}
-	const renderedDungeonPos = new Set();
-
-	for (const section of map.maps) {
-		//Episode & custom add/remove check
-		if (
-			(isEpisodeInRange(section, WorldMap.settings.episode) || WorldMap.settings.add.includes(section.id)) &&
-			!WorldMap.settings.remove.includes(section.id)
-		) {
-			const el = document.createElement('div');
-			const el_mapid = document.createElement('div');
-			const el_mapname = document.createElement('div');
-
-			el.id = section.id;
-
-			let sectionType = section.type !== undefined ? section.type : 0;
-
-			// connected dungeons logic
-			if (sectionType === 0 && dgMapPositions[section.index]) {
-				const parentPos = dgMapPositions[section.index];
-
-				const childW = section.width;
-				const childH = section.height;
-				const childPos = {
-					x: section.left + childW / 2,
-					y: section.top + childH / 2
-				};
-
-				const parentW = parentPos.W;
-				const parentH = parentPos.H;
-
-				const deltaX = childPos.x - parentPos.x;
-				const deltaY = childPos.y - parentPos.y;
-				const fullLength = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-				const angleRad = Math.atan2(deltaY, deltaX);
-
-				const getRadius = (w, h, rad) => {
-					const absCos = Math.abs(Math.cos(rad));
-					const absSin = Math.abs(Math.sin(rad));
-					return w * absSin <= h * absCos ? w / (2 * absCos) : h / (2 * absSin);
-				};
-
-				const startOffset = getRadius(parentW, parentH, angleRad);
-				const endOffset = getRadius(childW, childH, angleRad);
-
-				if (fullLength > startOffset + endOffset) {
-					const newLength = fullLength - startOffset - endOffset;
-
-					const startX = parentPos.x + Math.cos(angleRad) * startOffset;
-					const startY = parentPos.y + Math.sin(angleRad) * startOffset;
-
-					const line = document.createElement('div');
-					line.className = 'connector-line';
-
-					line.style.left = `${(startX / C_BASEWIDTH) * 100}%`;
-					line.style.top = `${(startY / C_BASEHEIGHT) * 100}%`;
-					line.style.width = `${(newLength / C_BASEWIDTH) * 100}%`;
-
-					const angleDeg = (angleRad * 180) / Math.PI;
-					line.style.transform = `rotate(${angleDeg}deg)`;
-					line.style.transformOrigin = '0% 50%';
-
-					mapView.appendChild(line);
-				}
-				sectionType = 1;
-			}
-			// -----------------------
-
-			let className = 'section';
-			if (currentMap == section.id) {
-				className += ' currentmap';
-			}
-			// party members reported while the map was not built
-			if (_partyMembersByMap[section.id]) {
-				className += ' membersonmap';
-			}
-
-			if (sectionType === 1) {
-				const posKey = section.left + '_' + section.top;
-
-				if (renderedDungeonPos.has(posKey)) {
-					className += ' is-dungeon-stacked';
-				} else {
-					className += ' is-dungeon';
-					renderedDungeonPos.add(posKey);
-				}
-			}
-
-			el.className = className;
-
-			el.style.top = `${(section.top / C_BASEHEIGHT) * 100}%`;
-			el.style.left = `${(section.left / C_BASEWIDTH) * 100}%`;
-			el.style.width = `${(section.width / C_BASEWIDTH) * 100}%`;
-			el.style.height = `${(section.height / C_BASEHEIGHT) * 100}%`;
-
-			el_mapname.className = 'mapname';
-			el_mapname.innerHTML = section.name; // this is monster names
-
-			const el_displayname = document.createElement('div');
-			el_displayname.className = 'displayname';
-			if (sectionType === 1) {
-				// dugeons name got direct from worldmap lua files
-				const name = section.name.replace(' 1', '').trim(); // small hack to remove 1 from dungeon names
-				el_displayname.innerHTML = name;
-				el.setAttribute('data-displayname', name);
-			} else {
-				// other maps name got from rsw files and search on mapinfo.lub theyr real names
-				const mapInfo = DB.getMapInfo(section.id + '.rsw');
-				const mapName = mapInfo ? mapInfo.displayName : '';
-				el_displayname.innerHTML = mapName;
-				el.setAttribute('data-displayname', mapName);
-			}
-
-			el_mapid.className = 'mapid'; // rsw name
-			el_mapid.innerHTML = section.id;
-
-			const monsterLevelRange = createWorldMapMonsterLevelRange(DB.getNavigationMapMonsters(section.id));
-			if (monsterLevelRange) {
-				el_displayname.appendChild(monsterLevelRange);
-			}
-			el.appendChild(el_displayname);
-			el.appendChild(el_mapname);
-			el.appendChild(el_mapid);
-
-			const recommendedLevelBadge = createWorldMapRecommendedLevelBadge(section);
-			if (recommendedLevelBadge) el.appendChild(recommendedLevelBadge);
-
-			mapView.appendChild(el);
-		}
-	}
-	if (WorldMap.showAllMaps) {
-		mapView.querySelectorAll('.section').forEach(section => section.classList.add('allmapvisible'));
-	}
-	worldmap.appendChild(mapView);
+	_dungeonSites = _sections.filter(entry => entry.dungeon);
+	_zoom = 1;
+	root.querySelector('.zoom-in').disabled = false;
+	root.querySelector('.zoom-out').disabled = true;
+	_selection = _sections.find(entry => entry.data.id === currentMap) || null;
+	_chosenSites = [];
+	renderSelection();
 	renderNavigationRouteOverlay(mapView, map);
 	container.innerHTML = '';
 	container.appendChild(worldmap);
+}
+
+function renderOverviewMarkers(mapView) {
+	mapView.querySelector('.overview-markers')?.remove();
+	if (!WorldMap.showLVLMode) return;
+	const layer = document.createElement('div');
+	layer.className = 'overview-markers';
+	const width = mapView.offsetWidth;
+	const height = mapView.offsetHeight;
+	const spacing = matchMedia('(pointer: coarse)').matches ? 46 : 33;
+	const groups = [];
+
+	for (const entry of _dungeonSites) {
+		const center = getSectionCenter(entry.dungeon);
+		const group = groups.find(other => Math.hypot(
+			(other.center.x - center.x) * width / C_BASEWIDTH,
+			(other.center.y - center.y) * height / C_BASEHEIGHT
+		) < spacing);
+		if (group) group.entries.push(entry);
+		else groups.push({ center, entries: [entry] });
+	}
+
+	for (const { center, entries } of groups) {
+		const marker = document.createElement('button');
+		const grouped = entries.length > 1;
+		marker.type = 'button';
+		marker.className = 'overview-marker';
+		marker.classList.toggle('overview-cluster', grouped);
+		marker.setAttribute('aria-label', grouped ? `${entries.length} nearby dungeons: ${entries.map(entry => entry.name).join(', ')}` : entries[0].name);
+		marker.setAttribute('aria-pressed', String(entries.includes(_selection)));
+		marker.textContent = grouped ? String(entries.length) : '';
+		marker.style.left = `${Math.max(3, Math.min(97, center.x / C_BASEWIDTH * 100))}%`;
+		marker.style.top = `${Math.max(3, Math.min(97, center.y / C_BASEHEIGHT * 100))}%`;
+		marker.addEventListener('click', () => {
+			if (grouped) {
+				_selection = null;
+				_chosenSites = entries;
+				changeMapZoom(1, center);
+				renderSelection();
+				WorldMap.getRoot().querySelector('.selection-locations button')?.focus({ preventScroll: true });
+			} else {
+				selectMapLocation(entries[0]);
+			}
+		});
+		layer.appendChild(marker);
+	}
+	mapView.appendChild(layer);
+}
+
+function selectMapLocation(entry) {
+	_selection = entry;
+	_chosenSites = [];
+	const mapView = entry.element.closest('.map-view');
+	renderOverviewMarkers(mapView);
+	renderSelection();
+	WorldMap.getRoot().querySelector('.navigate-selection').focus({ preventScroll: true });
+}
+
+function renderSelection() {
+	const root = WorldMap.getRoot();
+	const details = root.querySelector('.world-map-details');
+	const heading = details.querySelector('.selection-title');
+	const kind = details.querySelector('.selection-kind');
+	const range = details.querySelector('.selection-range');
+	const locations = details.querySelector('.selection-locations');
+	const monsterDetails = details.querySelector('.selection-monsters');
+	const grouped = _chosenSites.length > 0;
+	const showMonsters = Boolean(_selection && WorldMap.showLVLMode);
+	heading.textContent = _selection?.name || (grouped ? `${_chosenSites.length} nearby dungeons` : _activeWorldMapData?.name || 'World Map');
+	kind.textContent = _selection?.dungeon ? 'Dungeon' : (_selection ? 'Location' : '');
+	range.replaceChildren();
+	locations.hidden = !grouped;
+	locations.replaceChildren();
+	for (const entry of _chosenSites) {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = entry.name;
+		button.addEventListener('click', () => selectMapLocation(entry));
+		locations.appendChild(button);
+	}
+	const monsters = showMonsters ? DB.getNavigationMapMonsters(_selection.data.id) : [];
+	if (showMonsters) {
+		const badge = createWorldMapMonsterLevelRange(monsters);
+		if (badge) range.appendChild(badge);
+		else if (_selection.data.moblevel) range.textContent = `Recommended Lv. ${_selection.data.moblevel}`;
+	}
+	details.querySelector('.navigate-selection').disabled = !_selection;
+	monsterDetails.hidden = !showMonsters;
+	monsterDetails.open = false;
+	renderWorldMapMonsterPanel(details, monsters, showMonsters);
+	details.querySelector('.world-map-key').hidden = !WorldMap.showLVLMode;
 }
 
 /**
@@ -1122,6 +1156,7 @@ WorldMap.onRemove = function onRemove() {
 		_routeListenerAttached = false;
 	}
 	_navigationRoute = null;
+	_mapRequest++;
 	clearWorldMapServiceState();
 	hideTooltip();
 
@@ -1258,7 +1293,11 @@ function onShowLVL(event) {
 	WorldMap.showLVLMode = event.currentTarget.checked;
 	const root = WorldMap.getRoot();
 	root.querySelector('.worldmap')?.classList.toggle('show-lvls', WorldMap.showLVLMode);
-	if (_hoveredSection) showTooltip(_hoveredSection);
+	hideTooltip();
+	if (!WorldMap.showLVLMode) _chosenSites = [];
+	const mapView = root.querySelector('.map-view');
+	if (mapView) renderOverviewMarkers(mapView);
+	renderSelection();
 }
 
 /**

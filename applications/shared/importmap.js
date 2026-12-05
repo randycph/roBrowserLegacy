@@ -169,9 +169,22 @@
     ]
   ],
   "src/UI/Components/Guild/Guild.css": [
-    "raw&v=ui-refresh-20261204",
+    "raw&v=guild-emblem-help-20261205",
+    [
+      "raw&v=guild-layout-20261203",
+      "raw&v=ui-refresh-20261204"
+    ]
+  ],
+  "src/UI/Components/Guild/Guild.html": [
+    "raw&v=guild-emblem-help-20261205",
     [
       "raw&v=guild-layout-20261203"
+    ]
+  ],
+  "src/UI/Components/Guild/Guild.js": [
+    "v=guild-emblem-help-20261205",
+    [
+      "v=guild-layout-20261203"
     ]
   ],
   "src/UI/Components/Inventory/InventoryV3/InventoryV3.css": [
@@ -385,20 +398,24 @@
     ]
   ],
   "src/UI/Components/WorldMap/WorldMap.css": [
-    "raw&v=ui-refresh-20261204",
+    "raw&v=world-map-overview-20261205",
     [
-      "raw"
+      "raw",
+      "raw&v=ui-refresh-20261204"
     ]
   ],
   "src/UI/Components/WorldMap/WorldMap.html": [
-    "raw&v=ui-refresh-20261204",
+    "raw&v=world-map-overview-20261205",
     [
-      "raw"
+      "raw",
+      "raw&v=ui-refresh-20261204"
     ]
   ],
   "src/UI/Components/WorldMap/WorldMap.js": [
-    "v=ui-refresh-20261204",
-    []
+    "v=world-map-overview-20261205",
+    [
+      "v=ui-refresh-20261204"
+    ]
   ],
   "src/UI/PopupHeading.css": [
     "raw&v=ui-refresh-20261204",

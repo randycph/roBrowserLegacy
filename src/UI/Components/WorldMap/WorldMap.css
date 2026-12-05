@@ -36,221 +36,56 @@
 
 #WorldMap .worldmap .section {
 	position: absolute;
-	border: 0px;
-	border-radius: 4px;
-	background-color: rgba(0, 0, 0, 0);
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 2px;
+	background: transparent;
 	cursor: pointer;
-	overflow: visible;
+}
+
+#WorldMap .worldmap .section.allmapvisible {
+	border-color: #e0f0ee42;
 }
 
 #WorldMap .worldmap .section:hover,
-#WorldMap .worldmap .section.allmapvisible,
-#WorldMap .worldmap .section.currentmap,
-#WorldMap .worldmap .section.membersonmap {
-	border: 1px solid #dddddd7a;
-}
-
-#WorldMap .worldmap .section:hover {
-	background-color: rgba(0, 128, 255, 0.5);
-}
-
-#WorldMap .worldmap .section.membersonmap:not(.currentmap) {
-	background-color: rgba(128, 255, 0, 0.5);
+#WorldMap .worldmap .section:focus-visible {
+	border-color: #c4e2ff;
+	background: #5886bb40;
 }
 
 #WorldMap .worldmap .section.currentmap {
-	background-color: rgba(255, 128, 0, 0.5);
+	border-color: #fed68b;
+	background: #ffad3c42;
 }
 
-#WorldMap .worldmap .section .mapname {
-	display: none;
+#WorldMap .worldmap .section.membersonmap:not(.currentmap) {
+	border-color: #b4efad;
+	background: #83e56840;
 }
 
-#WorldMap .worldmap .section.currentmap .mapname {
-	display: none;
+#WorldMap .worldmap .section .overview-town {
 	position: absolute;
-	top: 3px;
 	left: 50%;
-	transform: translate(-50%, 0);
-	height: 11px;
-	color: white;
-	font-weight: bold;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
-	text-wrap: nowrap;
-	text-align: center;
-}
-
-#WorldMap .worldmap .section .mapid {
-	display: none;
-}
-
-#WorldMap .worldmap .section.allmapvisible .mapid {
-	display: block;
-	position: absolute;
-	bottom: 3px;
-	left: 50%;
-	transform: translate(-50%, 0);
-	height: 10px;
-	color: white;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
-	text-align: center;
+	top: 100%;
+	transform: translateX(-50%);
+	padding: 1px 4px;
+	border-radius: 3px;
+	background: #162b35e8;
+	color: #fff4d8;
+	font: 700 clamp(10px, 2.8dvh, 12px)/1.15 Arial, sans-serif;
+	white-space: nowrap;
+	pointer-events: none;
 }
 
 #WorldMap .worldmap .airplane {
 	position: absolute;
 	width: 32px;
 	height: 32px;
-	top: 0px;
-	left: 0px;
+	top: 0;
+	left: 0;
 	transform: rotate(75deg);
 	background-repeat: no-repeat;
 	background-size: cover;
-}
-
-#WorldMap .showlvl {
-	width: 10px;
-	height: 12px;
-	border: none;
-	background-color: transparent;
-	background-repeat: no-repeat;
-}
-
-#WorldMap .worldmap .section .monster-level-range {
-	display: block;
-	white-space: nowrap;
-	color: white;
-	font-size: 10px;
-	line-height: 1.2;
-	text-align: center;
-}
-
-#WorldMap .worldmap .section .monster-count-badge {
-	display: none;
-	position: absolute;
-	right: 3px;
-	bottom: 3px;
-	align-items: center;
-	justify-content: center;
-	min-width: 18px;
-	width: max-content;
-	height: 18px;
-	aspect-ratio: 1;
-	padding: 1px 3px;
-	border: 1px solid rgba(255, 225, 78, 0.92);
-	border-radius: 2px;
-	background: rgba(39, 28, 5, 0.86);
-	color: #ffe84f;
-	font-size: 10px;
-	font-weight: bold;
-	line-height: 1;
-	text-shadow: 0 1px 1px #000;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-}
-
-#WorldMap .worldmap.show-lvls .section .monster-count-badge {
-	display: flex;
-}
-
-#WorldMap .worldmap.show-lvls .section.is-dungeon .monster-count-badge,
-#WorldMap .worldmap.show-lvls .section.is-dungeon-stacked .monster-count-badge {
-	display: none;
-}
-
-#WorldMap .worldmap .section .recommended-level-badge {
-	display: none;
-	border: 1px solid #ffe14e;
-	color: white;
-}
-
-#WorldMap .worldmap.show-lvls .section .recommended-level-badge {
-	display: flex;
-}
-
-#WorldMap .worldmap.show-lvls .section.is-dungeon .recommended-level-badge,
-#WorldMap .worldmap.show-lvls .section.is-dungeon-stacked .recommended-level-badge {
-	display: flex;
-}
-
-#WorldMap .worldmap .section .displayname {
-	display: none;
-}
-
-#WorldMap .worldmap .section.is-dungeon .displayname {
-	display: block;
-	position: absolute;
-	top: 3px;
-	left: 50%;
-	transform: translate(-50%, 0);
-	height: auto;
-	white-space: nowrap;
-	width: max-content;
-	max-width: none;
-	padding: 2px 5px;
-	border: 1px solid rgba(178, 45, 35, 0.9);
-	border-radius: 1px;
-	background-color: rgba(139, 37, 29, 0.9);
-	color: white;
-	font-weight: bold;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
-	text-wrap: nowrap;
-	text-align: center;
-}
-
-#WorldMap .worldmap.show-lvls .section:not(.is-dungeon):not(.is-dungeon-stacked) .displayname {
-	display: block;
-}
-
-#WorldMap .worldmap .section.currentmap .displayname {
-	display: block;
-	position: absolute;
-	top: 3px;
-	left: 50%;
-	transform: translate(-50%, 0);
-	height: 11px;
-	color: white;
-	font-weight: bold;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
-	text-wrap: nowrap;
-	text-align: center;
-}
-
-#WorldMap .worldmap.show-lvls .section:not(.currentmap):not(.is-dungeon):not(.is-dungeon-stacked) .mapname {
-	display: block;
-	position: absolute;
-	top: 3px;
-	left: 50%;
-	transform: translate(-50%, 0);
-	height: 11px;
-	color: white;
-	font-weight: bold;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
-	text-wrap: nowrap;
-	text-align: center;
-}
-
-#WorldMap .worldmap .section.is-dungeon {
-	background-color: transparent !important;
-	border-color: transparent !important;
 }
 
 /* Desktop-client service routes. The full layer only exists while an eligible town is hovered. */
@@ -387,27 +222,10 @@
 		0 0 9px rgba(255, 222, 31, 0.78);
 }
 
-#WorldMap .worldmap .section.service-destination-highlight .displayname {
-	visibility: hidden;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	#WorldMap .service-airship-line {
 		animation-duration: 4s;
 	}
-}
-
-#WorldMap .worldmap .section.is-dungeon-stacked {
-	background-color: transparent !important;
-	border-color: transparent !important;
-	display: block !important;
-}
-
-#WorldMap .worldmap .connector-line {
-	position: absolute;
-	height: 1px;
-	background-color: rgba(255, 0, 0, 0.5);
-	pointer-events: none;
 }
 
 #WorldMap #map-tooltip {
@@ -487,12 +305,12 @@
 	border-bottom: 1px solid #b7c9e7;
 }
 
-#WorldMap #map-tooltip .tooltip-monster-count {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-count {
 	color: #475e7e;
 	font-weight: normal;
 }
 
-#WorldMap #map-tooltip .tooltip-monster-list {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-list {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;
@@ -500,7 +318,7 @@
 	scrollbar-width: thin;
 }
 
-#WorldMap #map-tooltip .tooltip-monster-row {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -513,23 +331,23 @@
 	border-bottom: 1px solid rgba(132, 189, 239, 0.2);
 }
 
-#WorldMap #map-tooltip .tooltip-monster-row:nth-child(even) {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-row:nth-child(even) {
 	background-color: rgba(100, 177, 242, 0.09);
 }
 
-#WorldMap #map-tooltip .tooltip-monster-name {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-name {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-#WorldMap #map-tooltip .tooltip-monster-amount {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-amount {
 	flex: 0 0 auto;
 	color: #475e7e;
 }
 
-#WorldMap #map-tooltip .tooltip-monster-empty {
+#WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-empty {
 	padding: 12px 6px;
 	color: #475e7e;
 	font-size: 11px;
@@ -1474,15 +1292,218 @@
 	color: #152b52;
 }
 
-#WorldMap .map {
-	flex: 1 1 auto;
+#WorldMap .world-map-layout {
+	display: grid;
+	flex: 1;
 	min-height: 0;
-	overflow: hidden;
-	background: #192a44;
+	grid-template-columns: minmax(0, 1fr) clamp(180px, 24%, 245px);
 }
 
-#WorldMap .worldmap {
+#WorldMap .world-map-canvas {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	background: #192d3c;
+}
+
+#WorldMap .map {
+	position: absolute;
+	inset: 0;
+	overflow: auto;
 	overscroll-behavior: contain;
+	touch-action: pan-x pan-y;
+	scrollbar-width: none;
+}
+
+#WorldMap .map .content {
+	min-width: 100%;
+	min-height: 100%;
+	width: max-content;
+	height: max-content;
+	display: grid;
+	place-items: center;
+}
+
+#WorldMap .map .worldmap {
+	display: block;
+	width: max-content;
+	height: max-content;
+	overflow: visible;
+}
+
+#WorldMap .worldmap .map-view {
+	background-size: 100% 100%;
+}
+
+#WorldMap .overview-markers {
+	position: absolute;
+	inset: 0;
+	z-index: 7;
+	pointer-events: none;
+}
+
+#WorldMap .overview-marker {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	transform: translate(-50%, -50%);
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: white;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+#WorldMap .dungeon-symbol,
+#WorldMap .overview-marker:not(.overview-cluster)::before {
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	transform: rotate(45deg);
+	border: 1px solid #795a2e;
+	border-radius: 2px;
+	background: #ffe5a6;
+}
+
+#WorldMap .overview-marker:not(.overview-cluster)::before {
+	content: '';
+	box-shadow: 0 1px 4px #111c28b5;
+}
+
+#WorldMap .overview-marker[aria-pressed="true"]::before {
+	outline: 2px solid #f4f8ff;
+	outline-offset: 1px;
+	background: #5898dd;
+}
+
+#WorldMap .cluster-symbol,
+#WorldMap .overview-cluster {
+	border: 1px solid #d0e7ff;
+	background: #254668;
+	color: white;
+	font-weight: 800;
+}
+
+#WorldMap .overview-cluster[aria-pressed="true"] {
+	background: #426fa8;
+	outline: 2px solid #f4f8ff;
+}
+
+#WorldMap .cluster-symbol {
+	display: inline-grid;
+	place-items: center;
+	border-radius: 50%;
+	width: 16px;
+	height: 16px;
+	font: 700 10px Arial, sans-serif;
+}
+
+#WorldMap .world-map-zoom {
+	position: absolute;
+	z-index: 25;
+	right: 9px;
+	top: 9px;
+	display: grid;
+	gap: 2px;
+}
+
+#WorldMap .world-map-zoom button,
+#WorldMap :is(.navigate-selection, .selection-locations button) {
+	min-height: 32px;
+	padding: 4px 9px;
+	border: 1px solid #b7c9e7;
+	border-radius: 7px;
+	background: #e6edf9;
+	color: #152b52;
+	font: inherit;
+	cursor: pointer;
+}
+
+#WorldMap .world-map-zoom button {
+	width: 36px;
+	font-size: 18px;
+	background: #eef3fc;
+}
+
+#WorldMap .world-map-zoom button:disabled,
+#WorldMap .navigate-selection:disabled {
+	color: #526682;
+	background: #dbe4f3;
+	cursor: default;
+}
+
+#WorldMap .navigate-selection:not(:disabled) {
+	background: #456fa8;
+	border-color: #385d94;
+	color: white;
+}
+
+#WorldMap .world-map-details {
+	display: flex;
+	flex-direction: column;
+	gap: 9px;
+	min-height: 0;
+	min-width: 0;
+	overflow: auto;
+	scrollbar-width: thin;
+	scrollbar-color: #a9bbdb transparent;
+	overscroll-behavior: contain;
+	padding: 12px;
+	border-left: 1px solid #b7c9e7;
+}
+
+#WorldMap .world-map-selection :is(p, h3) {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+#WorldMap .world-map-selection p {
+	color: #475e7e;
+	font-size: 12px;
+}
+
+#WorldMap .world-map-selection h3 {
+	margin-block: 3px;
+	font-size: 17px;
+}
+
+#WorldMap .world-map-details [hidden] {
+	display: none !important;
+}
+
+#WorldMap .selection-locations {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+#WorldMap .selection-locations button {
+	text-align: left;
+}
+
+#WorldMap .selection-monsters summary {
+	cursor: pointer;
+}
+
+#WorldMap .world-map-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px 11px;
+	margin-top: auto;
+	padding-top: 8px;
+	border-top: 1px solid #b7c9e7;
+	color: #475e7e;
+	font-size: 11px;
+}
+
+#WorldMap .world-map-key span {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
 }
 
 .world-map-tools {
@@ -1491,6 +1512,7 @@
 	align-items: center;
 	gap: 5px 8px;
 	padding: 5px 8px;
+	border-bottom: 1px solid #b7c9e7;
 }
 
 .world-map-tools label {
@@ -1540,5 +1562,77 @@
 	#WorldMap .border {
 		padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
 		border-radius: 11px 0 0 11px;
+	}
+}
+
+#WorldMap .border {
+	overflow: hidden;
+}
+
+@media (orientation: landscape) and ((max-height: 540px) or ((pointer: coarse) and (max-width: 1024px))),
+	(orientation: portrait) and (max-width: 600px) {
+	#WorldMap .world-map-layout {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+
+	#WorldMap .world-map-details {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		max-height: min(34dvh, 170px);
+		border: 0;
+		border-top: 1px solid #b7c9e7;
+		padding: 6px 9px;
+	}
+
+	#WorldMap .selection-locations {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	#WorldMap .selection-locations + .navigate-selection {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	#WorldMap .selection-monsters {
+		grid-column: 1 / -1;
+	}
+
+	#WorldMap .world-map-key {
+		display: none;
+	}
+
+	#WorldMap .world-map-selection h3 {
+		margin-block: 0 2px;
+		font-size: 14px;
+	}
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+	:host {
+		position: fixed !important;
+		inset: 0 0 0 auto !important;
+		width: min(480px, 100vw);
+		height: 100dvh;
+	}
+
+	#WorldMap .border {
+		border-radius: 0;
+	}
+}
+
+@media (pointer: coarse) {
+	#WorldMap .overview-marker {
+		width: 42px;
+		height: 42px;
+	}
+
+	#WorldMap .world-map-zoom button,
+	#WorldMap .navigate-selection,
+	#WorldMap .selection-locations button {
+		min-height: 40px;
 	}
 }

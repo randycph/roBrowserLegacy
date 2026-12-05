@@ -48,7 +48,8 @@
 						<div class="emblem_container">
 							<label class="emblem_pick"><input type="file" accept=".bmp,.gif,image/bmp,image/gif" /></label>
 						</div>
-						<button class="emblem_edit" type="button" aria-label="Edit guild emblem">Edit</button>
+						<button class="emblem_edit" type="button" aria-label="Edit guild emblem" aria-describedby="guild-emblem-help">Edit</button>
+						<p class="emblem-help" id="guild-emblem-help" hidden>Use a 24 × 24 pixel BMP (up to 1,783 bytes) or GIF (up to 50 KB). For BMP, export in 24-bit color.</p>
 					</section>
 					<section>
 						<h3 class="ally"><ui-text msg="338">Alliance</ui-text></h3>
@@ -178,3 +179,15 @@
 	     See docs/reference/guild/emblem-picker.md -->
 	<div class="emblem_drop"><ui-text msg="336">Emblem</ui-text></div>
 </div>
+<dialog class="emblem-warning" role="alertdialog" aria-labelledby="guild-emblem-warning-title" aria-describedby="guild-emblem-warning-text">
+	<form method="dialog">
+		<header class="popup-heading">
+			<h2 class="popup-title" id="guild-emblem-warning-title">Guild Emblem</h2>
+			<button class="close" type="submit" aria-label="Close emblem warning">×</button>
+		</header>
+		<p class="emblem-warning-text" id="guild-emblem-warning-text"></p>
+		<footer class="emblem-warning-actions">
+			<button class="emblem-warning-ok" type="submit" autofocus>OK</button>
+		</footer>
+	</form>
+</dialog>

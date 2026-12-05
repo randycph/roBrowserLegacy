@@ -28,8 +28,8 @@ import InputBox from 'UI/Components/InputBox/InputBox.js';
 import GuildCompanion from 'UI/Components/GuildCompanion/GuildCompanion.js';
 import SkillTargetSelection from 'UI/Components/SkillTargetSelection/SkillTargetSelection.js';
 import SkillDescription from 'UI/Components/SkillDescription/SkillDescription.js';
-import htmlText from './Guild.html?raw';
-import cssText from './Guild.css?raw';
+import htmlText from './Guild.html?raw&v=guild-layout-20261203';
+import cssText from './Guild.css?raw&v=guild-layout-20261203';
 import WinStats from 'UI/Components/WinStats/WinStats.js';
 import Configs from 'Core/Configs.js';
 import UIPreferences from 'Preferences/UI.js';
@@ -172,6 +172,9 @@ const GUILD_LEVEL_MAX = 50;
 // The only emblem size the client accepts, in both formats it offers.
 // @see docs/reference/guild/emblem-picker.md
 const EMBLEM_SIDE = 24;
+const EMBLEM_BMP_BYTES = 1783;
+const EMBLEM_GIF_BYTES = 50000;
+let emblemRead = 0;
 
 let _btnIncSkillTemplate;
 let _skpoints = 0;
@@ -892,6 +895,7 @@ Guild.init = function init() {
  * Removing guild, stop rendering
  */
 Guild.onRemove = function onRemove() {
+	resetEmblemWarning();
 	Renderer.stop(renderMemberFaces);
 	_resetPositionsTab();
 };
@@ -903,6 +907,7 @@ Guild.onRemove = function onRemove() {
  * @see docs/reference/guild/member-view.md
  */
 Guild.reset = function reset() {
+	resetEmblemWarning();
 	// Entering the map can happen before the window has ever been built, and an
 	// unmounted component has no root to empty.
 	const root = _root(this);
@@ -976,6 +981,7 @@ Guild.toggle = function onToggle() {
 };
 
 Guild.onKeyDown = function onKeyDown(event) {
+	if (_root(this).querySelector('.emblem-warning').open) return;
 	if ((event.which === KEYS.ESCAPE || event.key === 'Escape') && isGuildVisible()) {
 		this.toggle();
 	}
@@ -993,6 +999,7 @@ Guild.show = function show() {
 	const root = _root(this);
 
 	updateInfoOptions(root);
+	updateEmblemControls(root);
 
 	if (!root.querySelector('.tabs .active')) {
 		const infoBtn = root.querySelector('.tabs .info');
@@ -1010,6 +1017,7 @@ Guild.show = function show() {
 };
 
 Guild.hide = function hide() {
+	resetEmblemWarning();
 	this.ui.hide();
 	this._host.classList.remove('guild-dragging');
 	Renderer.stop(renderMemberFaces);
@@ -1082,46 +1090,56 @@ function _acceptsEmblemDrop(root, transfer) {
 }
 
 /**
- * A BMP or GIF of exactly 24x24, small enough for the server to store
+ * Validate the actual file format, image dimensions, and upload size.
  * @see docs/reference/guild/emblem-picker.md
  */
-function isEmblem(data) {
-	const view = new DataView(data.buffer);
-
-	// "BM"
-	if (data[0] === 0x42 && data[1] === 0x4d && data.length >= 26 && data.length <= 1783) {
-		// A top-down bitmap stores its height negated
-		return view.getInt32(18, true) === EMBLEM_SIDE && Math.abs(view.getInt32(22, true)) === EMBLEM_SIDE;
+function getEmblemError(data) {
+	const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+	if (data[0] === 0x42 && data[1] === 0x4d && data.length >= 26) {
+		if (view.getInt32(18, true) !== EMBLEM_SIDE || Math.abs(view.getInt32(22, true)) !== EMBLEM_SIDE) {
+			return 'Resize the BMP to exactly 24 × 24 pixels, then choose it again.';
+		}
+		return data.length > EMBLEM_BMP_BYTES ? 'Export the BMP in 24-bit color. The file must be 1,783 bytes or smaller.' : '';
 	}
 
-	// "GIF", whose logical screen is the emblem's own size
-	if (data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46 && data.length >= 10 && data.length <= 50000) {
-		return view.getUint16(6, true) === EMBLEM_SIDE && view.getUint16(8, true) === EMBLEM_SIDE;
+	if (data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46 && data.length >= 10) {
+		if (view.getUint16(6, true) !== EMBLEM_SIDE || view.getUint16(8, true) !== EMBLEM_SIDE) {
+			return 'Resize the GIF to exactly 24 × 24 pixels, then choose it again.';
+		}
+		return data.length > EMBLEM_GIF_BYTES ? 'The GIF must be 50 KB or smaller.' : '';
 	}
 
-	return false;
+	return 'Choose a BMP or GIF image that is exactly 24 × 24 pixels.';
+}
+
+function resetEmblemWarning() {
+	emblemRead++;
+	_root(Guild)?.querySelector('.emblem-warning')?.close();
 }
 
 /**
- * Send a picked emblem, or refuse it with the client's own message - the one
- * path behind all three ways of picking one
- * @see docs/reference/guild/emblem-picker.md
+ * Read the emblem selected through the picker or dropped on the Guild window.
  */
-function submitEmblem(file) {
-	if (!file || !Session.isGuildMaster) {
+async function submitEmblem(file) {
+	if (!file || !Session.isGuildMaster) return;
+	const read = ++emblemRead;
+	let data;
+	try {
+		data = new Uint8Array(await file.arrayBuffer());
+	} catch {
+		// Handle unreadable files through the same warning as other invalid files.
+	}
+	if (emblemRead !== read || !isGuildVisible() || !Session.isGuildMaster) return;
+
+	const error = data ? getEmblemError(data) : 'The file could not be read. Choose another BMP or GIF image.';
+	if (!error) {
+		Guild.onSendEmblem(data);
 		return;
 	}
 
-	const reader = new FileReader();
-	reader.onload = e => {
-		const data = new Uint8Array(e.target.result);
-		if (isEmblem(data)) {
-			Guild.onSendEmblem(data);
-		} else {
-			raiseGuildChild(UIManager.showMessageBox(DB.getMessage(3587, 'This file cannot be registered.'), 'ok'));
-		}
-	};
-	reader.readAsArrayBuffer(file);
+	const warning = _root(Guild).querySelector('.emblem-warning');
+	warning.querySelector('.emblem-warning-text').textContent = error;
+	if (!warning.open) warning.showModal();
 }
 
 Guild.setEmblem = function setEmblem(image) {
@@ -2632,6 +2650,7 @@ function updateEmblemControls(root) {
 	// Only the guild master edits the emblem, so neither the button nor the
 	// emblem-as-picker is offered to anyone else.
 	const emblemDisplay = Session.isGuildMaster ? '' : 'none';
+	general.querySelector('.emblem-help').hidden = !Session.isGuildMaster;
 	const emblemEdit = general.querySelector('.emblem_edit');
 	if (emblemEdit) {
 		emblemEdit.style.display = emblemDisplay;

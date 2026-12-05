@@ -7,12 +7,40 @@
 		</header>
 		<div class="world-map-tools">
 			<select name="mapList" id="WorldMaps" aria-label="World region"></select>
-			<label><input type="checkbox" class="showlvl" /> Show Monsters</label>
-			<button class="togglemaps" type="button" aria-pressed="false">Show map tiles</button>
+			<label><input type="checkbox" class="showlvl" checked /> Show Monsters</label>
+			<button class="togglemaps" type="button" aria-pressed="true">Show map tiles</button>
 		</div>
 
-		<div class="map">
-			<div class="content"></div>
+		<div class="world-map-layout">
+			<div class="world-map-canvas">
+				<div class="map" data-native-scrollbar>
+					<div class="content"></div>
+				</div>
+				<div class="world-map-zoom" role="group" aria-label="Map zoom">
+					<button type="button" class="zoom-in" aria-label="Zoom in">+</button>
+					<button type="button" class="zoom-out" aria-label="Zoom out">−</button>
+				</div>
+			</div>
+			<section class="world-map-details" aria-label="Map selection" data-native-scrollbar>
+				<div class="world-map-selection" aria-live="polite">
+					<p class="selection-kind"></p>
+					<h3 class="selection-title"></h3>
+					<p class="selection-range"></p>
+				</div>
+				<div class="selection-locations" role="group" aria-label="Grouped locations" hidden></div>
+				<button type="button" class="navigate-selection" disabled>Navigate</button>
+				<details class="selection-monsters" hidden>
+					<summary>Monster list</summary>
+					<div class="tooltip-monsters">
+						<span class="tooltip-monster-count"></span>
+						<div class="tooltip-monster-list"></div>
+					</div>
+				</details>
+				<div class="world-map-key" aria-label="Marker legend">
+					<span><b class="dungeon-symbol" aria-hidden="true"></b> Dungeon</span>
+					<span><b class="cluster-symbol" aria-hidden="true">3</b> Grouped sites</span>
+				</div>
+			</section>
 		</div>
 	</div>
 	<div id="map-tooltip" style="display: none">
