@@ -221,6 +221,9 @@ WriteRodex.requestSendRodex = function requestSendRodex(
 	title,
 	body
 ) {
+	if (!Number.isSafeInteger(zeny) || zeny < 0) {
+		return;
+	}
 	let pkt;
 	if (PACKETVER.value >= 20160330) {
 		pkt = new PACKET.CZ.REQ_SEND_RODEX2();

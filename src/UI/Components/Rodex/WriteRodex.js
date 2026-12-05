@@ -166,11 +166,9 @@ function onClickSend(e) {
 	}
 	const receiver = WriteRodex.receiver;
 	const sender = Session.Entity.display.name;
-	let zeny = parseInt(root.querySelector('.value').value, 10);
-	zeny = isNaN(zeny) ? 0 : zeny;
-	zeny = zeny < 0 ? 0 : zeny;
+	const zeny = WriteRodex.updateTax();
 
-	if (WriteRodex.tax + zeny > Session.zeny) {
+	if (!Number.isSafeInteger(zeny) || WriteRodex.tax + zeny > Session.zeny) {
 		ChatBox.addText(DB.getMessage(2643), ChatBox.TYPE.INFO_MAIL, ChatBox.FILTER.PUBLIC_LOG);
 		return;
 	}
@@ -309,24 +307,27 @@ WriteRodex.updateTax = function updateTax() {
 	const root = _root();
 	const total_items = WriteRodex.list.length;
 	let tax = total_items * 2500;
-	let zeny = parseInt(root.querySelector('.value').value, 10);
-	zeny = isNaN(zeny) ? 0 : zeny;
-	zeny = zeny < 0 ? 0 : zeny;
-	tax += parseInt(zeny * 0.02);
+	const valueEl = root.querySelector('.value');
+	const amount = valueEl.valueAsNumber;
+	if (amount < 0) {
+		valueEl.value = '0';
+	}
+	const zeny = Math.max(0, Math.trunc(amount || 0));
+	tax += Math.floor(zeny * 0.02);
 	const taxEl = root.querySelector('.tax-text');
 	if (taxEl) {
 		taxEl.textContent = tax;
 	}
 	WriteRodex.tax = tax;
 
-	const valueEl = root.querySelector('.value');
-	if (tax + zeny > Session.zeny) {
+	if (!Number.isSafeInteger(zeny) || tax + zeny > Session.zeny) {
 		taxEl.classList.add('red');
 		valueEl.classList.add('red');
 	} else {
 		taxEl.classList.remove('red');
 		valueEl.classList.remove('red');
 	}
+	return zeny;
 };
 
 WriteRodex.close = function close() {

@@ -88,6 +88,12 @@
 	}
 	// Refresh edited modules and raw imports, including URLs still used by previously cached importers.
 	const clientRelease = {
+  "src/Engine/MapEngine/Rodex.js": [
+    "v=mail-zeny-20261204",
+    [
+      "v=notices6"
+    ]
+  ],
   "src/UI/Background.js": [
     "v=ui-refresh-20261204",
     [
@@ -336,16 +342,18 @@
     ]
   ],
   "src/UI/Components/Rodex/WriteRodex.html": [
-    "raw&v=ui-refresh-20261204",
+    "raw&v=mail-zeny-20261204",
     [
       "raw",
-      "raw&v=popup-headings"
+      "raw&v=popup-headings",
+      "raw&v=ui-refresh-20261204"
     ]
   ],
   "src/UI/Components/Rodex/WriteRodex.js": [
-    "v=mail-quantity-20261204",
+    "v=mail-zeny-20261204",
     [
-      "v=ui-refresh-20261204"
+      "v=ui-refresh-20261204",
+      "v=mail-quantity-20261204"
     ]
   ],
   "src/UI/Components/SkillList/PlayerSkillList.css": [
