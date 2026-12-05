@@ -421,7 +421,7 @@
 
 				if (!document.querySelector('script[type="importmap"]')) {
 					var sharedScript = document.createElement('script');
-					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=guild-emblem-help-20261205';
+					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=open-chat-layout-20261205';
 					sharedScript.dataset.projectRoot = projectRoot;
 					sharedScript.onload = function () {
 						if (!document.querySelector('script[data-api="robrowser-main"]')) {

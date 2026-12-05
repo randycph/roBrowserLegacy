@@ -150,6 +150,32 @@
       "v=equipment-20261201"
     ]
   ],
+  "src/UI/Components/ChatBox/ChatBox.css": [
+    "raw&v=open-chat-layout-20261205",
+    [
+      "raw&v=mailcards20261119",
+      "raw&v=chatmodern1"
+    ]
+  ],
+  "src/UI/Components/ChatBox/ChatBox.html": [
+    "raw&v=open-chat-layout-20261205",
+    [
+      "raw&v=chatbattleclean20261118",
+      "raw&v=chatmodern1"
+    ]
+  ],
+  "src/UI/Components/ChatBox/ChatBox.js": [
+    "v=open-chat-layout-20261205",
+    [
+      "v=mailcards20261119"
+    ]
+  ],
+  "src/UI/Components/ChatBox/MobileChatLayout.css": [
+    "raw&v=open-chat-layout-20261205",
+    [
+      "raw&v=mobilezoom20261119"
+    ]
+  ],
   "src/UI/Components/ContextMenu/ContextMenu.css": [
     "raw&v=ui-refresh-20261204",
     [

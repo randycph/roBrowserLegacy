@@ -22,17 +22,6 @@
 		transform: translateY(-50%);
 	}
 
-	#chatbox {
-		left: 0;
-		width: 100%;
-	}
-
-	.mobile-chat-preview + #chatbox {
-		left: 50%;
-		width: min(76vw, 600px);
-		translate: -50% 0;
-	}
-
 	@media (orientation: portrait) {
 		:host {
 			width: min(75vw, 460px);

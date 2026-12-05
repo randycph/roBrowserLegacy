@@ -9,7 +9,6 @@
  */
 
 import DB from 'DB/DBManager.js';
-import Renderer from 'Renderer/Renderer.js';
 import Client from 'Core/Client.js';
 import Events from 'Core/Events.js';
 import Preferences from 'Core/Preferences.js';
@@ -22,12 +21,11 @@ import UIManager from 'UI/UIManager.js';
 import GUIComponent from 'UI/GUIComponent.js';
 import 'UI/Elements/Elements.js';
 import ContextMenu from 'UI/Components/ContextMenu/ContextMenu.js';
-import htmlText from './ChatBox.html?raw&v=chatmodern1';
-import cssText from './ChatBox.css?raw&v=chatmodern1';
+import htmlText from './ChatBox.html?raw&v=chatbattleclean20261118';
+import cssText from './ChatBox.css?raw&v=mailcards20261119';
 import mobileChatLayout from './MobileChatLayout.css?raw&v=mobilezoom20261119';
 import Commands from 'Controls/ProcessCommand.js';
 import ChatBoxSettings from 'UI/Components/ChatBoxSettings/ChatBoxSettings.js';
-import Configs from 'Core/Configs.js';
 import EntityManager from 'Renderer/EntityManager.js';
 
 /**
@@ -35,7 +33,6 @@ import EntityManager from 'Renderer/EntityManager.js';
  */
 const MAX_MSG = 400;
 const MAX_LENGTH = 100;
-const MAGIC_NUMBER = 3 * 14;
 
 /**
  * @var {History} message cached in history
@@ -46,11 +43,6 @@ const _historyMessage = new History();
  * @var {History} nickname cached in history
  */
 const _historyNickName = new History(true);
-
-/**
- * @var {number} Chatbox position's index
- */
-let _heightIndex = 2;
 
 /**
  * Buffer para acumular mensagens antes de adicionar ao DOM.
@@ -156,6 +148,12 @@ ChatBox.FILTER = {
  * @var {number} target message ?
  */
 ChatBox.sendTo = ChatBox.TYPE.PUBLIC;
+const chatChannels = [
+	{ type: ChatBox.TYPE.PUBLIC, label: 'Normal' },
+	{ type: ChatBox.TYPE.PARTY, label: 'Party' },
+	{ type: ChatBox.TYPE.GUILD, label: 'Guild' },
+	{ type: ChatBox.TYPE.CLAN, label: 'Clan' }
+];
 
 /**
  * Storage to cache the private messages
@@ -172,6 +170,89 @@ ChatBox.activeTab = 0;
 
 ChatBox.tabs = [];
 
+function syncMobileChatViewport() {
+	const viewport = window.visualViewport;
+	if (!viewport) return;
+
+	const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+	ChatBox._host.style.setProperty('--chat-viewport-bottom', `${bottom}px`);
+	ChatBox._host.style.setProperty('--chat-viewport-height', `${viewport.height}px`);
+}
+
+function setMobileChannelsOpen(open, restoreFocus = false) {
+	const root = _root();
+	const picker = root.querySelector('.mobile-chat-channels');
+	const trigger = root.querySelector('.input .filter');
+	picker.hidden = !open;
+	trigger.setAttribute('aria-expanded', String(open));
+
+	if (open) {
+		picker.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+		document.addEventListener('pointerdown', onMobileChannelPointerDown, true);
+	} else {
+		document.removeEventListener('pointerdown', onMobileChannelPointerDown, true);
+		if (restoreFocus) trigger.focus({ preventScroll: true });
+	}
+}
+
+function onMobileChannelPointerDown(event) {
+	const path = event.composedPath();
+	const root = _root();
+	if (!path.includes(root.querySelector('.mobile-chat-channels')) && !path.includes(root.querySelector('.input .filter'))) {
+		setMobileChannelsOpen(false);
+	}
+}
+
+function refreshMobileChannelSelection() {
+	const root = _root();
+	const channel = chatChannels.find(option => option.type === ChatBox.sendTo) || chatChannels[0];
+	root.querySelector('.input .filter').setAttribute('aria-label', `Choose message channel. Send to ${channel.label}`);
+	root.querySelector('.chat-channel-label').textContent = channel.label;
+	root.querySelector('.input-chatbox').dataset.placeholder =
+		channel.type === ChatBox.TYPE.PUBLIC ? 'Enter a message…' : `Message ${channel.label}…`;
+	for (const button of root.querySelectorAll('.mobile-chat-channel-option')) {
+		button.setAttribute('aria-pressed', String(Number(button.dataset.channelType) === channel.type));
+	}
+}
+
+function refreshMobileChatPreview() {
+	const root = _root();
+	const preview = root.querySelector('.mobile-chat-preview-lines');
+	const messages = [];
+	let message = root.querySelector('.content.active')?.lastElementChild;
+	for (; message && messages.length < 5; message = message.previousElementSibling) {
+		const line = document.createElement('div');
+		line.textContent = message.textContent;
+		line.style.color = message.style.color;
+		messages.push(line);
+	}
+
+	preview.replaceChildren(...messages.reverse());
+}
+
+function setMobileChatOpen(open) {
+	const root = _root();
+	const launcher = root.querySelector('.mobile-chat-launcher');
+	const panel = root.querySelector('#chatbox');
+	panel.toggleAttribute('data-mobile-open', open);
+	ChatBox._host.classList.toggle('mobile-chat-open', open);
+	launcher.setAttribute('aria-expanded', String(open));
+
+	if (open) {
+		root.querySelector('.input').style.display = 'grid';
+		root.querySelector('.battlemode').style.display = 'none';
+		const content = root.querySelector('.content.active');
+		if (content) content.scrollTop = content.scrollHeight;
+	} else {
+		root.querySelector('.input').style.display = 'none';
+		root.querySelector('.battlemode').style.display = 'block';
+		setMobileChannelsOpen(false);
+		refreshMobileChatPreview();
+		const focused = ChatBox._shadow.activeElement;
+		if (focused && panel.contains(focused)) focused.blur();
+	}
+}
+
 /**
  * Initialize UI
  */
@@ -179,24 +260,58 @@ ChatBox.init = function init() {
 	const root = _root();
 
 	if (!ContextMenu.__loaded) ContextMenu.prepare();
-	_heightIndex = _preferences.height - 1;
-	ChatBox.updateHeight();
 	ChatBox.applyFontScale();
-
-	this._host.style.top = `${Math.min(Math.max(0, _preferences.y - (this._host.offsetHeight || 0)), Renderer.height - (this._host.offsetHeight || 0))}px`;
-	this._host.style.left = `${Math.min(Math.max(0, _preferences.x), Renderer.width - (this._host.offsetWidth || 0))}px`;
-
-	this.magnet.TOP = _preferences.magnet_top;
-	this.magnet.BOTTOM = _preferences.magnet_bottom;
-	this.magnet.LEFT = _preferences.magnet_left;
-	this.magnet.RIGHT = _preferences.magnet_right;
-
-	this.draggable('.input');
-	this.draggable('.battlemode');
 
 	// Keep chat log area click-through for walking; only block over interactive UI parts.
 	// For GUIComponent, set up manual mouse intersection blocking on interactive elements.
-	const interactiveSelector = '.input, .chat-function, .battlemode, .event_add_cursor';
+	const launcher = root.querySelector('.mobile-chat-launcher');
+	launcher.addEventListener('click', () => setMobileChatOpen(true));
+	root.querySelector('.mobile-chat-collapse').addEventListener('click', () => {
+		setMobileChatOpen(false);
+		launcher.focus({ preventScroll: true });
+	});
+	root.querySelector('.mobile-chat-send').addEventListener('click', () => ChatBox.submit());
+	const addTab = root.querySelector('.chat-add-tab');
+	addTab.addEventListener('click', () => {
+		if (ChatBox.tabCount < 6) ChatBox.addNewTab(undefined, []);
+	});
+	const resize = root.querySelector('.chat-resize');
+	resize.addEventListener('click', () => {
+		const expanded = root.querySelector('#chatbox').toggleAttribute('data-chat-expanded');
+		const label = expanded ? 'Reduce chat' : 'Expand chat';
+		resize.setAttribute('aria-pressed', String(expanded));
+		resize.setAttribute('aria-label', label);
+		resize.title = label;
+		const active = root.querySelector('.content.active');
+		if (active) active.scrollTop = active.scrollHeight;
+	});
+	root.querySelector('.chat-emotes').addEventListener('click', async () => {
+		const { default: Emoticons } = await import('UI/Components/Emoticons/Emoticons.js');
+		if (!root.querySelector('#chatbox').hasAttribute('data-mobile-open')) return;
+		if (!Emoticons._host?.isConnected) {
+			Emoticons.append();
+			Emoticons._host.style.display = 'none';
+		}
+		Emoticons.onShortCut({ cmd: 'TOGGLE' });
+		const picker = Emoticons._host;
+		if (picker.style.display !== 'none') {
+			const panel = root.querySelector('#chatbox').getBoundingClientRect();
+			const above = panel.top - picker.offsetHeight - 5;
+			const nextToChat = above < 4 && panel.right + picker.offsetWidth + 9 <= window.innerWidth;
+			picker.style.left = `${nextToChat ? panel.right + 5 : Math.max(4, panel.right - picker.offsetWidth)}px`;
+			picker.style.top = `${nextToChat ? Math.max(4, panel.bottom - picker.offsetHeight) : Math.max(4, above)}px`;
+		}
+	});
+
+	for (const surface of [launcher, root.querySelector('#chatbox')]) {
+		for (const type of ['touchstart', 'touchend', 'mousedown', 'mouseup']) {
+			surface.addEventListener(type, event => {
+				event.stopPropagation();
+			});
+		}
+	}
+
+	const interactiveSelector = '.input, .battlemode, .event_add_cursor';
 	const interactiveEls = root.querySelectorAll(interactiveSelector);
 	interactiveEls.forEach(el => {
 		let _intersect;
@@ -261,23 +376,6 @@ ChatBox.init = function init() {
 
 	const inputChatbox = root.querySelector('.input-chatbox');
 
-	if (Configs.get('restoreChatFocus', false) && inputChatbox) {
-		inputChatbox.addEventListener('blur', () => {
-			// Escape is an explicit request to leave the chat, don't pull focus back
-			if (inputChatbox.dataset.escapeBlur) {
-				delete inputChatbox.dataset.escapeBlur;
-				return;
-			}
-			Events.setTimeout(() => {
-				const active = KEYS.getDeepActiveElement();
-				const movedInsideChatbox = active && root.querySelector('#chatbox').contains(active);
-				const isTextInput = active && active.tagName && active.tagName.match(/input|select|textarea/i);
-				if (!movedInsideChatbox && !isTextInput) {
-					inputChatbox.focus();
-				}
-			}, 1000);
-		});
-	}
 
 	// Move caret to end of text
 	if (inputChatbox) {
@@ -353,20 +451,6 @@ ChatBox.init = function init() {
 		});
 	}
 
-	const nickBox = root.querySelector('.input .username');
-	if (nickBox) {
-		nickBox.addEventListener('blur', () => {
-			Events.setTimeout(() => {
-				const active = KEYS.getDeepActiveElement();
-				const movedInsideChatbox = active && root.querySelector('#chatbox').contains(active);
-				const isTextInput = active && active.tagName && active.tagName.match(/input|select|textarea/i);
-				const isChatMessage = active === inputChatbox;
-				if (!movedInsideChatbox && !isTextInput && !isChatMessage) {
-					nickBox.focus();
-				}
-			}, 1000);
-		});
-	}
 
 	// Validate information dragged into text field
 	root.querySelectorAll('input[type=text]').forEach(input => {
@@ -456,34 +540,26 @@ ChatBox.init = function init() {
 	// Send message to...
 	const filterBtn = root.querySelector('.input .filter');
 	if (filterBtn) {
-		filterBtn.addEventListener('click', function () {
-			const pos = this.getBoundingClientRect();
-			const ui = ContextMenu.ui.find('.menu');
-
-			ContextMenu.remove();
-			ContextMenu.append();
-
-			ContextMenu.addElement(DB.getMessage(85), onChangeTargetMessage(ChatBox.TYPE.PUBLIC));
-			ContextMenu.addElement(DB.getMessage(86), onChangeTargetMessage(ChatBox.TYPE.PARTY));
-			ContextMenu.addElement(DB.getMessage(437), onChangeTargetMessage(ChatBox.TYPE.GUILD));
-			ContextMenu.addElement(DB.getMessage(2361), onChangeTargetMessage(ChatBox.TYPE.CLAN));
-
-			ui.css({
-				top: pos.top - ui.height() - 5,
-				left: pos.left - ui.width() + 25
+		const picker = root.querySelector('.mobile-chat-channels');
+		for (const channel of chatChannels) {
+			const option = document.createElement('button');
+			option.type = 'button';
+			option.className = 'mobile-chat-channel-option';
+			option.dataset.channelType = channel.type;
+			option.textContent = channel.label;
+			option.addEventListener('click', () => {
+				onChangeTargetMessage(channel.type)();
+				setMobileChannelsOpen(false, true);
 			});
+			picker.appendChild(option);
+		}
+		refreshMobileChannelSelection();
+
+		filterBtn.addEventListener('click', () => {
+			filterBtn.setAttribute('aria-controls', picker.id);
+			setMobileChannelsOpen(picker.hidden);
 		});
 		filterBtn.addEventListener('mousedown', event => {
-			event.stopImmediatePropagation();
-			event.preventDefault();
-		});
-	}
-
-	// Change size
-	const sizeBtn = root.querySelector('.input .size');
-	if (sizeBtn) {
-		sizeBtn.addEventListener('click', event => {
-			ChatBox.updateHeight(true);
 			event.stopImmediatePropagation();
 			event.preventDefault();
 		});
@@ -614,17 +690,6 @@ ChatBox.init = function init() {
 		});
 	}
 
-	const battleopt2 = root.querySelector('.chat-function .battleopt2');
-	if (battleopt2) {
-		battleopt2.addEventListener('click', () => {
-			if (ChatBox.tabCount <= 5) {
-				// As in the client, a tab the player adds starts with every filter off
-				ChatBox.addNewTab(undefined, []);
-				ChatBox.onAppend();
-			}
-		});
-	}
-
 	// Tab click handler (delegated)
 	if (chatboxEl) {
 		chatboxEl.addEventListener('click', event => {
@@ -638,34 +703,13 @@ ChatBox.init = function init() {
 		});
 	}
 
-	const wndminib = root.querySelector('.chat-function .wndminib');
-	if (wndminib) {
-		wndminib.addEventListener('click', () => {
-			if (ChatBox.tabCount > 1) {
-				ChatBox.removeTab();
-			}
-		});
-	}
-
-	const chatmodeBtn = root.querySelector('.chat-function .chatmode');
-	if (chatmodeBtn) {
-		chatmodeBtn.addEventListener('click', () => {
-			ChatBox.toggleChat();
-		});
-	}
-
-	const battleoptBtn = root.querySelector('.chat-function .battleopt');
-	if (battleoptBtn) {
-		battleoptBtn.addEventListener('click', () => {
-			ChatBox.toggleChatBattleOption();
-		});
-	}
-
 	// Init settings window as well
 	ChatBoxSettings.append();
 
+	const battleTabName = DB.getMessage(1292);
 	if (_preferences.tabs.length > 0 && _preferences.tabs.length == _preferences.tabOption.length) {
 		// Load saved tabs
+		let hasBattleTab = false;
 		for (let i = 0; i < _preferences.tabs.length; i++) {
 			if (_preferences.tabs[i]) {
 				let tabName = _preferences.tabs[i].name;
@@ -673,15 +717,17 @@ ChatBox.init = function init() {
 				if ((i === 0 && tabName === 'NO MSG 1291') || (i === 1 && tabName === 'NO MSG 1292')) {
 					tabName = DB.getMessage(i === 0 ? 1291 : 1292);
 				}
-				const tabSettings = _preferences.tabOption[i];
-				ChatBox.addNewTab(tabName, tabSettings);
+				const isBattle = _preferences.tabs[i].isBattle === true || tabName === battleTabName || tabName === 'Battle';
+				hasBattleTab ||= isBattle;
+				ChatBox.addNewTab(tabName, _preferences.tabOption[i], isBattle);
 			}
 		}
 
-		// switch to active tab
-		if (_preferences.activeTab !== undefined && ChatBox.tabs[_preferences.activeTab]) {
-			ChatBox.switchTab(_preferences.activeTab);
-		}
+		if (!hasBattleTab && ChatBox.tabCount < 6) ChatBox.addNewTab(battleTabName, undefined, true);
+
+		const activeTab = ChatBox.tabs[_preferences.activeTab] ? _preferences.activeTab : ChatBox.activeTab;
+		addDefaultChannelTabs();
+		ChatBox.switchTab(activeTab);
 	} else {
 		// Create default tabs
 		const firstTab = ChatBox.addNewTab(DB.getMessage(1291), [
@@ -705,14 +751,12 @@ ChatBox.init = function init() {
 			ChatBox.FILTER.CLAN
 		]); // Public Log
 
-		ChatBox.addNewTab(DB.getMessage(1292)); // Battle Log
+		ChatBox.addNewTab(battleTabName, undefined, true);
+		addDefaultChannelTabs();
 
 		// switch to first
 		ChatBox.switchTab(firstTab);
 	}
-
-	// dialog box size
-	makeResizableDiv();
 
 	Commands.add(
 		'savechat',
@@ -728,6 +772,14 @@ ChatBox.init = function init() {
 	// Set up item link click handler inside shadow DOM
 	ChatBox._setupItemLinkHandler();
 };
+
+function addDefaultChannelTabs() {
+	for (const [name, filter] of [['Party', ChatBox.FILTER.PARTY], ['Guild', ChatBox.FILTER.GUILD]]) {
+		if (ChatBox.tabCount < 6 && !ChatBox.tabs.some(tab => tab?.name.toLowerCase() === name.toLowerCase())) {
+			ChatBox.addNewTab(name, [filter]);
+		}
+	}
+}
 
 /**
  * Clean up the box
@@ -745,6 +797,7 @@ ChatBox.clean = function Clean() {
 		}
 		content.innerHTML = '';
 	});
+	refreshMobileChatPreview();
 
 	const inputChatbox = root.querySelector('.input-chatbox');
 	if (inputChatbox) inputChatbox.innerHTML = '';
@@ -778,6 +831,7 @@ ChatBox.removeTab = function removeTab() {
 	delete ChatBoxSettings.tabOption[this.activeTab];
 	delete this.tabs[this.activeTab];
 	this.tabCount--;
+	root.querySelector('.chat-add-tab').disabled = this.tabCount >= 6;
 
 	ChatBox.switchTab(lastElem.dataset.tab);
 
@@ -786,37 +840,14 @@ ChatBox.removeTab = function removeTab() {
 	ChatBoxSettings.updateTab(this.activeTab, tabName);
 };
 
-ChatBox.addNewTab = function addNewTab(name, settings) {
+ChatBox.addNewTab = function addNewTab(name, settings, isBattle = false) {
 	const root = _root();
 
 	if (!name) {
 		name = 'New Tab';
 	}
-	if (!settings) {
-		settings = [
-			ChatBox.FILTER.PUBLIC_LOG,
-			ChatBox.FILTER.PUBLIC_CHAT,
-			ChatBox.FILTER.WHISPER,
-			ChatBox.FILTER.PARTY,
-			ChatBox.FILTER.GUILD,
-			ChatBox.FILTER.ITEM,
-			ChatBox.FILTER.EQUIP,
-			ChatBox.FILTER.STATUS,
-			ChatBox.FILTER.PARTY_ITEM,
-			ChatBox.FILTER.PARTY_STATUS,
-			ChatBox.FILTER.SKILL_FAIL,
-			ChatBox.FILTER.PARTY_SETUP,
-			ChatBox.FILTER.EQUIP_DAMAGE,
-			ChatBox.FILTER.WOE,
-			ChatBox.FILTER.PARTY_SEARCH,
-			ChatBox.FILTER.BATTLE,
-			ChatBox.FILTER.PARTY_BATTLE,
-			ChatBox.FILTER.EXP,
-			ChatBox.FILTER.PARTY_EXP,
-			ChatBox.FILTER.QUEST,
-			ChatBox.FILTER.BATTLEFIELD,
-			ChatBox.FILTER.CLAN
-		];
+	if (isBattle || !settings) {
+		settings = Object.values(ChatBox.FILTER);
 	}
 
 	const tabName = name;
@@ -825,6 +856,7 @@ ChatBox.addNewTab = function addNewTab(name, settings) {
 	const tab = {};
 	tab.id = tabID;
 	tab.name = tabName;
+	tab.isBattle = isBattle;
 
 	// Remove current active state
 	root.querySelectorAll('table.header tr td.tab div').forEach(el => el.classList.remove('on'));
@@ -865,6 +897,7 @@ ChatBox.addNewTab = function addNewTab(name, settings) {
 	this.activeTab = tabID;
 
 	this.tabCount++;
+	root.querySelector('.chat-add-tab').disabled = this.tabCount >= 6;
 
 	ChatBoxSettings.updateTab(this.activeTab, tabName);
 
@@ -892,6 +925,7 @@ ChatBox.switchTab = function switchTab(tabID) {
 	const tabName = onInput ? onInput.value : '';
 
 	ChatBoxSettings.updateTab(this.activeTab, tabName);
+	refreshMobileChatPreview();
 };
 
 /**
@@ -905,6 +939,11 @@ ChatBox.onAppend = function OnAppend() {
 	const bmEl = root.querySelector('.battlemode');
 	if (bmEl) bmEl.style.display = 'block';
 
+	setMobileChatOpen(false);
+	window.visualViewport?.addEventListener('resize', syncMobileChatViewport);
+	window.visualViewport?.addEventListener('scroll', syncMobileChatViewport);
+	syncMobileChatViewport();
+
 	const content = root.querySelector('.content.active');
 	if (content) content.scrollTop = content.scrollHeight;
 };
@@ -913,13 +952,10 @@ ChatBox.onAppend = function OnAppend() {
  * Stop custom scroll
  */
 ChatBox.onRemove = function OnRemove() {
-	_preferences.y = (parseInt(this._host.style.top, 10) || 0) + (this._host.offsetHeight || 0);
-	_preferences.x = parseInt(this._host.style.left, 10) || 0;
-	_preferences.height = _heightIndex;
-	_preferences.magnet_top = this.magnet.TOP;
-	_preferences.magnet_bottom = this.magnet.BOTTOM;
-	_preferences.magnet_left = this.magnet.LEFT;
-	_preferences.magnet_right = this.magnet.RIGHT;
+	setMobileChannelsOpen(false);
+	window.visualViewport?.removeEventListener('resize', syncMobileChatViewport);
+	window.visualViewport?.removeEventListener('scroll', syncMobileChatViewport);
+
 
 	_preferences.tabs = this.tabs;
 	_preferences.tabOption = ChatBoxSettings.tabOption;
@@ -934,9 +970,10 @@ ChatBox.onRemove = function OnRemove() {
  */
 ChatBox.processBattleMode = function processBattleMode(keyId) {
 	const root = _root();
-	const bmEl = root.querySelector('.battlemode');
+	const focused = KEYS.getDeepActiveElement();
+	const editing = focused?.matches('.input-chatbox, .username') && root.contains(focused);
 	if (
-		(bmEl && bmEl.style.display !== 'none') ||
+		!editing ||
 		KEYS.ALT ||
 		KEYS.SHIFT ||
 		KEYS.CTRL ||
@@ -958,6 +995,12 @@ ChatBox.onKeyDown = function OnKeyDown(event) {
 	const nickBox = root.querySelector('.input .username');
 
 	const activeElement = KEYS.getDeepActiveElement();
+	if (event.key === 'Escape' && !root.querySelector('.mobile-chat-channels').hidden) {
+		setMobileChannelsOpen(false, true);
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		return false;
+	}
 	const isChatInputFocused = activeElement === messageBox || activeElement === nickBox;
 	const isOtherTextInputFocused =
 		activeElement &&
@@ -1051,7 +1094,6 @@ ChatBox.onKeyDown = function OnKeyDown(event) {
 
 				// Escape leaves the chat input so Alt hotkeys (e.g. Option+Q) open their windows again
 				if (event.which === KEYS.ESCAPE || event.key === 'Escape') {
-					activeElement.dataset.escapeBlur = '1';
 					activeElement.blur();
 					event.stopImmediatePropagation();
 					return false;
@@ -1116,7 +1158,7 @@ ChatBox.onKeyDown = function OnKeyDown(event) {
 
 		// Update chat height
 		case KEYS.F10:
-			this.updateHeight(false);
+			setMobileChatOpen(!root.querySelector('#chatbox').hasAttribute('data-mobile-open'));
 			{
 				const activeContent = root.querySelector(`.content[data-content="${this.activeTab}"]`);
 				if (activeContent) activeContent.scrollTop = activeContent.scrollHeight;
@@ -1130,7 +1172,7 @@ ChatBox.onKeyDown = function OnKeyDown(event) {
 			// that default leaves every button in the client reachable by Tab
 			// but dead to Enter. Space already works, because a button
 			// activates on Space keyup, which never reaches this branch.
-			if (activeElement && activeElement.tagName === 'BUTTON' && !root.contains(activeElement)) {
+			if (activeElement?.tagName === 'BUTTON') {
 				return true;
 			}
 
@@ -1148,13 +1190,7 @@ ChatBox.onKeyDown = function OnKeyDown(event) {
 				return false;
 			}
 
-			const input = root.querySelector('.input');
-			if (input && input.style.display === 'none') {
-				input.style.display = 'block';
-				const bmEl = root.querySelector('.battlemode');
-				if (bmEl) bmEl.style.display = 'none';
-			}
-
+			setMobileChatOpen(true);
 			messageBox.focus();
 			setCaretToEnd(messageBox);
 			event.stopImmediatePropagation();
@@ -1171,7 +1207,7 @@ ChatBox.toggleChat = function toggleChat() {
 	const messageBox = root.querySelector('.input-chatbox');
 
 	const activeElement = KEYS.getDeepActiveElement();
-	if (activeElement.tagName === 'INPUT' && activeElement !== messageBox) {
+	if (activeElement?.tagName === 'INPUT' && activeElement !== messageBox) {
 		return true;
 	}
 
@@ -1179,6 +1215,7 @@ ChatBox.toggleChat = function toggleChat() {
 		return true;
 	}
 
+	setMobileChatOpen(true);
 	messageBox.focus();
 	this.submit();
 };
@@ -1188,33 +1225,12 @@ ChatBox.toggleChat = function toggleChat() {
  */
 ChatBox.submit = function Submit() {
 	const root = _root();
-	const inputEl = root.querySelector('.input');
 	const $user = root.querySelector('.input .username');
 	const $text = root.querySelector('.input-chatbox');
-
 	const user = $user ? $user.value : '';
 	const text = extractChatMessage($text);
 	const trimmedText = text.replace(/\u00A0/g, ' ').trim();
-	let isChatOn = false;
-
-	// Battle mode
-	if (!trimmedText.length) {
-		const bmEl = root.querySelector('.battlemode');
-		if (inputEl) inputEl.style.display = inputEl.style.display === 'none' ? 'block' : 'none';
-		if (bmEl) bmEl.style.display = bmEl.style.display === 'none' ? 'block' : 'none';
-
-		if (inputEl && inputEl.style.display !== 'none') {
-			isChatOn = true;
-			$text.focus();
-		}
-		const chatmode = isChatOn ? 'on' : 'off';
-		Client.loadFile(`${DB.INTERFACE_PATH}basic_interface/chatmode_${chatmode}.bmp`, data => {
-			const chatmodeBtn = root.querySelector('.chat-function .chatmode');
-			if (chatmodeBtn) chatmodeBtn.style.backgroundImage = `url(${data})`;
-		});
-
-		return;
-	}
+	if (!trimmedText.length) return;
 
 	// Private message
 	if (user.length && trimmedText[0] !== '/') {
@@ -1375,7 +1391,7 @@ function flushMessageBuffer() {
 		ChatBox.tabs.forEach((tab, TabNum) => {
 			const chatTabOption = ChatBoxSettings.tabOption[TabNum];
 
-			if (!chatTabOption || !chatTabOption.includes(msg.filterType)) {
+			if (!tab.isBattle && !chatTabOption?.includes(msg.filterType)) {
 				return;
 			}
 
@@ -1423,6 +1439,7 @@ function flushMessageBuffer() {
 			content.scrollTop = content.scrollHeight;
 		}
 	});
+	if (messagesByTab[ChatBox.activeTab]) refreshMobileChatPreview();
 }
 
 function getColorForType(colorType) {
@@ -1457,79 +1474,6 @@ function shouldScrollDownBeforeAdd(container, height) {
 	}
 
 	return false;
-}
-
-/**
- * Change chatbox's height
- */
-ChatBox.updateHeight = function changeHeight(AlwaysVisible) {
-	const root = _root();
-	const HeightList = [0, 0, MAGIC_NUMBER, MAGIC_NUMBER * 2, MAGIC_NUMBER * 3, MAGIC_NUMBER * 4, MAGIC_NUMBER * 5];
-	const content = root.querySelector('.contentwrapper');
-	const bottomBefore = getChatBottomAnchorPx(root, this.__lastBottomY);
-
-	_heightIndex = (_heightIndex + 1) % HeightList.length;
-
-	if (_heightIndex === 0 && AlwaysVisible) {
-		_heightIndex = 1;
-	}
-
-	if (content) content.style.height = `${HeightList[_heightIndex]}px`;
-
-	const header = root.querySelector('.header');
-	const body = root.querySelector('.body');
-	const inputEl = root.querySelector('.input');
-
-	switch (_heightIndex) {
-		case 0:
-			this.__lastBottomY = bottomBefore;
-			this._host.style.display = 'none';
-			break;
-
-		case 1:
-			this._host.style.display = 'block';
-			if (header) header.style.display = 'none';
-			if (body) body.style.display = 'none';
-			if (inputEl) inputEl.classList.add('fix');
-			break;
-
-		default:
-			if (inputEl) inputEl.classList.remove('fix');
-			if (header) header.style.display = '';
-			if (body) body.style.display = '';
-			break;
-	}
-
-	if (_heightIndex !== 0 && isFinite(bottomBefore)) {
-		const bottomAfter = getChatBottomAnchorPx(root, bottomBefore);
-		if (isFinite(bottomAfter)) {
-			let top = parseInt(this._host.style.top, 10);
-			top = isFinite(top) ? top : 0;
-			this._host.style.top = `${top + (bottomBefore - bottomAfter)}px`;
-			this.__lastBottomY = bottomBefore;
-		}
-	}
-
-	const active = root.querySelector(`.content[data-content="${this.activeTab}"]`);
-	if (active) {
-		active.scrollTop = active.scrollHeight;
-	}
-};
-
-function getChatBottomAnchorPx(root, fallback) {
-	const inputEl = root.querySelector('.input');
-	if (inputEl && inputEl.style.display !== 'none') {
-		const rect = inputEl.getBoundingClientRect();
-		return rect.bottom;
-	}
-
-	const bmEl = root.querySelector('.battlemode');
-	if (bmEl && bmEl.style.display !== 'none') {
-		const rect = bmEl.getBoundingClientRect();
-		return rect.bottom;
-	}
-
-	return fallback;
 }
 
 /**
@@ -1721,6 +1665,7 @@ function onChangeTargetMessage(type) {
 		}
 
 		ChatBox.sendTo = type;
+		refreshMobileChannelSelection();
 	};
 }
 
@@ -1800,50 +1745,6 @@ ChatBox.applyFontScale = function applyFontScale() {
 	}
 };
 
-function makeResizableDiv() {
-	const root = _root();
-	const resizer = root.querySelector('.event_add_cursor');
-	if (!resizer) {
-		return;
-	}
-
-	let originalHeight = 0;
-	let originalAnchorY = 0;
-	let originalMouseY = 0;
-
-	const fixHeight = height => Math.floor(height / MAGIC_NUMBER) * MAGIC_NUMBER;
-
-	const resize = e => {
-		let height = fixHeight(originalHeight - (e.pageY - originalMouseY));
-		height = Math.max(MAGIC_NUMBER, Math.min(MAGIC_NUMBER * 5, height));
-
-		ChatBox._host.style.top = `${originalAnchorY - height}px`;
-		const contentWrapper = root.querySelector('.contentwrapper');
-		if (contentWrapper) contentWrapper.style.height = `${height}px`;
-		_heightIndex = Math.max(2, Math.min(6, height / MAGIC_NUMBER + 1));
-
-		const active = root.querySelector(`.content[data-content="${ChatBox.activeTab}"]`);
-		if (active) {
-			active.scrollTop = active.scrollHeight;
-		}
-	};
-
-	const stopResize = () => {
-		window.removeEventListener('mousemove', resize);
-		window.removeEventListener('mouseup', stopResize);
-	};
-
-	resizer.addEventListener('mousedown', e => {
-		e.preventDefault();
-		const contentWrapper = root.querySelector('.contentwrapper');
-		originalHeight = contentWrapper ? contentWrapper.offsetHeight : 0;
-		originalAnchorY = (parseInt(ChatBox._host.style.top, 10) || 0) + originalHeight;
-		originalMouseY = e.pageY;
-
-		window.addEventListener('mousemove', resize);
-		window.addEventListener('mouseup', stopResize);
-	});
-}
 
 // CLICKABLE ITEM → OPEN ITEMINFO (handle inside shadow)
 ChatBox._setupItemLinkHandler = function _setupItemLinkHandler() {
@@ -1897,6 +1798,7 @@ ChatBox.insertText = function (text) {
 	const input = root.querySelector('.input-chatbox');
 	if (!input) return;
 
+	setMobileChatOpen(true);
 	input.appendChild(document.createTextNode(text));
 	input.focus();
 };
