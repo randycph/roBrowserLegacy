@@ -246,23 +246,26 @@
     ]
   ],
   "src/UI/Components/Navigation/Navigation.css": [
-    "raw&v=navigation-move-monsters-20261206",
+    "raw&v=navigation-route-guide-20261206",
     [
       "raw",
-      "raw&v=ui-refresh-20261204"
+      "raw&v=ui-refresh-20261204",
+      "raw&v=navigation-move-monsters-20261206"
     ]
   ],
   "src/UI/Components/Navigation/Navigation.html": [
-    "raw&v=navigation-move-monsters-20261206",
+    "raw&v=navigation-route-guide-20261206",
     [
       "raw",
-      "raw&v=ui-refresh-20261204"
+      "raw&v=ui-refresh-20261204",
+      "raw&v=navigation-move-monsters-20261206"
     ]
   ],
   "src/UI/Components/Navigation/Navigation.js": [
-    "v=navigation-move-monsters-20261206",
+    "v=navigation-route-guide-20261206",
     [
-      "v=ui-refresh-20261204"
+      "v=ui-refresh-20261204",
+      "v=navigation-move-monsters-20261206"
     ]
   ],
   "src/UI/Components/NpcStore/ShopBuy.css": [

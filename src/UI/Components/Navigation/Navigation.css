@@ -5,8 +5,9 @@
 }
 
 :host([data-nav-minimized]) {
-	width: min(290px, calc(100vw - 16px));
-	height: auto;
+	width: 0;
+	height: 0;
+	pointer-events: none;
 }
 
 .ui-component-root {
@@ -394,63 +395,40 @@
 	white-space: nowrap;
 }
 
-.roadicon-selector {
-	display: none;
-	position: absolute;
-	inset: auto 8px 53px 8px;
-	z-index: 2;
-	grid-template-columns: repeat(8, minmax(0, 1fr));
-	gap: 4px;
-	padding: 6px;
-	border: 1px solid var(--nav-border);
-	border-radius: 8px;
-	background: #eef3fc;
-	box-shadow: 0 3px 10px #21365c38;
-}
-
-.roadicon-selector.open {
-	display: grid;
-}
-
-.roadicon-choice {
-	padding: 4px 2px 4px 23px;
-	background-position: 3px center;
-	background-repeat: no-repeat;
-	background-size: 18px auto;
-}
-
-.roadicon-choice.selected {
-	border-color: #456fa8;
-	background-color: #cddff7;
-}
-
-.Navigation:not(.minimized) :is(.restore, .mini-content),
-.Navigation.minimized :is(.content, .footer, .roadicon-selector) {
+.Navigation.minimized,
+.Navigation:not(.minimized) + .route-guide,
+.route-guide[hidden] {
 	display: none;
 }
 
-.mini-content {
-	display: grid;
-	gap: 3px;
-	padding: 6px 9px;
-	color: #475e7e;
+.route-guide {
+	position: fixed;
+	top: max(12dvh, calc(env(safe-area-inset-top, 0px) + 8px));
+	left: 50%;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	padding: 5px 10px;
+	border: 1px solid #afc6e8;
+	border-radius: 999px;
+	background: #102445ed;
+	color: #fff;
+	font-variant-numeric: tabular-nums;
+	translate: -50% 0;
+	pointer-events: none;
 }
 
-.mini-content > div {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.route-arrow {
+	width: 21px;
+	height: 21px;
+	background: #9bdfff;
+	clip-path: polygon(0 30%, 54% 30%, 54% 0, 100% 50%, 54% 100%, 54% 70%, 0 70%);
 }
 
 @media (max-width: 520px) {
 	.result-body {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: minmax(65px, .85fr) minmax(0, 1fr);
-	}
-
-	.roadicon-selector {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		bottom: 71px;
 	}
 }
 

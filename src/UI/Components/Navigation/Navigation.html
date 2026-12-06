@@ -2,15 +2,8 @@
 <div class="Navigation" role="dialog" aria-modal="true" aria-labelledby="navigation-title">
 	<header class="titlebar popup-heading">
 		<h2 class="popup-title" id="navigation-title">Navigation</h2>
-		<div class="popup-heading-actions">
-			<button class="nav-button restore" type="button">Expand</button>
-			<button class="close" type="button" aria-label="Close Navigation">×</button>
-		</div>
+		<button class="close" type="button" aria-label="Close Navigation">×</button>
 	</header>
-	<div class="mini-content">
-		<div class="mini-current"></div>
-		<div class="mini-target"></div>
-	</div>
 	<div class="content">
 		<div class="search-container">
 			<select class="search-type" aria-label="Search type">
@@ -91,7 +84,6 @@
 		<div class="footer-actions">
 			<button class="nav-button airship-move" type="button" disabled>Move</button>
 			<button class="nav-button footer-detaillist-button" type="button" disabled>Results</button>
-			<button class="nav-button footer-roadicon-button" type="button" aria-expanded="false" aria-controls="navigation-route-markers">Route marker</button>
 		</div>
 		<div class="coordinates-bar">
 			<div class="map-name"></div>
@@ -105,14 +97,8 @@
 			</div>
 		</div>
 	</div>
-	<div class="roadicon-selector" id="navigation-route-markers" role="group" aria-label="Route marker style">
-		<button class="nav-button roadicon-choice roadicon-choice-1 selected" type="button" data-roadicon-index="1" aria-label="Route marker 1" aria-pressed="true" data-background="navigation_interface3/btn_roadiocn_select1_normal.bmp">1</button>
-		<button class="nav-button roadicon-choice roadicon-choice-2" type="button" data-roadicon-index="2" aria-label="Route marker 2" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select2_normal.bmp">2</button>
-		<button class="nav-button roadicon-choice roadicon-choice-3" type="button" data-roadicon-index="3" aria-label="Route marker 3" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select3_normal.bmp">3</button>
-		<button class="nav-button roadicon-choice roadicon-choice-4" type="button" data-roadicon-index="4" aria-label="Route marker 4" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select4_normal.bmp">4</button>
-		<button class="nav-button roadicon-choice roadicon-choice-5" type="button" data-roadicon-index="5" aria-label="Route marker 5" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select5_normal.bmp">5</button>
-		<button class="nav-button roadicon-choice roadicon-choice-6" type="button" data-roadicon-index="6" aria-label="Route marker 6" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select6_normal.bmp">6</button>
-		<button class="nav-button roadicon-choice roadicon-choice-7" type="button" data-roadicon-index="7" aria-label="Route marker 7" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select7_normal.bmp">7</button>
-		<button class="nav-button roadicon-choice roadicon-choice-8" type="button" data-roadicon-index="8" aria-label="Route marker 8" aria-pressed="false" data-background="navigation_interface3/btn_roadiocn_select8_normal.bmp">8</button>
-	</div>
+</div>
+<div class="route-guide" hidden aria-label="Route guidance">
+	<span class="route-arrow" aria-hidden="true"></span>
+	<span class="route-distance"></span>
 </div>
