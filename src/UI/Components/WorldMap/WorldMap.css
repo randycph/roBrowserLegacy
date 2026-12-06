@@ -337,9 +337,34 @@
 
 #WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-name {
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+
+#WorldMap .world-map-details .tooltip-monster-row {
+	align-items: baseline;
+	gap: 5px 8px;
+	padding: 5px 6px;
+	font-size: 13px;
+	line-height: 1.3;
+}
+
+#WorldMap .world-map-details .tooltip-monster-name {
+	flex: 1 1 auto;
+	color: #152b52;
+	font-weight: 700;
+}
+
+#WorldMap .world-map-details .tooltip-monster-amount {
 	white-space: nowrap;
+	font-size: 11px;
+}
+
+#WorldMap .world-map-details .tooltip-monster-list {
+	margin-top: 4px;
+	border: 1px solid #b7c9e7;
+	border-radius: 7px;
+	background: #f6f8fd;
 }
 
 #WorldMap :is(#map-tooltip, .world-map-details) .tooltip-monster-amount {
@@ -1580,7 +1605,8 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		max-height: min(34dvh, 170px);
+		height: clamp(88px, 24dvh, 120px);
+		align-content: start;
 		border: 0;
 		border-top: 1px solid #b7c9e7;
 		padding: 6px 9px;
@@ -1599,6 +1625,10 @@
 
 	#WorldMap .selection-monsters {
 		grid-column: 1 / -1;
+	}
+
+	#WorldMap .world-map-details:has(.selection-monsters[open]:not([hidden])) {
+		height: clamp(155px, 46dvh, 285px);
 	}
 
 	#WorldMap .world-map-key {

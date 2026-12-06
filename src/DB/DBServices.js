@@ -81,7 +81,7 @@ export function createDBServices(DB) {
 	const { loadTable, loadCSV, loadXMLFile, loadBSONFile } = createTableLoaders(getUserCharpage);
 	const { loadLuaTable, loadLuaValue } = createLuaTableLoaders(getUserCharpage, grfCharpage);
 	const EquipmentRules = createEquipmentRules(DB, SexTable);
-	const NavigationSystem = createNavigationSystem(DB);
+	const NavigationSystem = createNavigationSystem(DB, getUserCharpage);
 	const ActorResourcePaths = createActorResourcePaths(DB, SexTable);
 	const PetDatabase = createPetDatabase(DB);
 	const signBoards = createSignBoardDatabase(getUserCharpage);

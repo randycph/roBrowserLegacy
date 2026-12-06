@@ -244,7 +244,21 @@ function decodeNavigationMobInfo(value) {
 	};
 }
 
-export function createNavigationSystem(DB) {
+export function createNavigationSystem(DB, getUserCharpage) {
+	function getNavigationMonsterName(mob, mobClass, westernNames, knownName = DB.getMonsterName(mobClass)) {
+		const sourceName = String(mob[4] || '').trim();
+		// Some Korean navigation entries arrive as Western-decoded bytes.
+		const unreadable =
+			/[\u0080-\u009f\uFFFD]/u.test(sourceName) ||
+			(westernNames && /[^\x20-\x7e]/u.test(sourceName) && !/[a-z]/i.test(sourceName));
+		if (sourceName && !unreadable) return sourceName;
+
+		if (knownName && knownName !== 'Unknown') return knownName;
+
+		const sprite = String(mob[5] || '').trim();
+		return /^[a-z0-9_-]+$/i.test(sprite) ? sprite.replace(/_/g, ' ') : 'Monster ' + mobClass;
+	}
+
 	return class NavigationSystem {
 		static getNavigationMapMonsters(mapName) {
 			mapName = normalizeNaviMapName(mapName);
@@ -254,6 +268,7 @@ export function createNavigationSystem(DB) {
 
 			const mobTable = navigationMobRowsByMap.get(mapName) || [];
 			const grouped = {};
+			const westernNames = getUserCharpage() === 'windows-1252';
 			const point = getDefaultNaviMapPoint(mapName) || { x: 0, y: 0 };
 
 			for (let i = 0; i < mobTable.length; i++) {
@@ -262,12 +277,9 @@ export function createNavigationSystem(DB) {
 					continue;
 				}
 
-				const mobName = mob[4] || '';
-				if (!mobName) {
-					continue;
-				}
-
 				const mobClass = decodeNavigationMobClass(mob[3]);
+				const mobName = getNavigationMonsterName(mob, mobClass, westernNames);
+
 				const amount = getNavigationMobAmount(mob[3]);
 				const key = [mobClass, mobName].join(':');
 				const mobLevel = Number(mob[6]);
@@ -478,6 +490,7 @@ export function createNavigationSystem(DB) {
 				// NaviMobTable structure: [map, unique_code, mob_type, mob_class, name, sprite, level, info]
 				const mobTable = normalizeLuaTable(NaviMobTable);
 				const groupedMobs = {};
+				const westernNames = getUserCharpage() === 'windows-1252';
 
 				for (let i = 0; i < mobTable.length; i++) {
 					const mob = mobTable[i];
@@ -485,12 +498,16 @@ export function createNavigationSystem(DB) {
 						continue;
 					}
 
-					const mobName = mob[4] || '';
-					if (!mobName || mobName.toLowerCase().indexOf(query) === -1) {
+					const mobClass = decodeNavigationMobClass(mob[3]);
+					const originalName = String(mob[4] || '');
+					const englishName = DB.getMonsterName(mobClass);
+					const mobName = englishName && englishName !== 'Unknown'
+						? englishName
+						: getNavigationMonsterName(mob, mobClass, westernNames, englishName);
+					if (!mobName.toLowerCase().includes(query) && !originalName.toLowerCase().includes(query)) {
 						continue;
 					}
 
-					const mobClass = decodeNavigationMobClass(mob[3]);
 					const amount = getNavigationMobAmount(mob[3]);
 					const info = decodeNavigationMobInfo(mob[7]);
 					const mapName = normalizeNaviMapName(mob[0]);

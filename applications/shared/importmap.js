@@ -88,6 +88,14 @@
 	}
 	// Refresh edited modules and raw imports, including URLs still used by previously cached importers.
 	const clientRelease = {
+  "src/DB/DBServices.js": [
+    "v=navigation-move-monsters-20261206",
+    []
+  ],
+  "src/DB/Map/NavigationSystem.js": [
+    "v=navigation-move-monsters-20261206",
+    []
+  ],
   "src/Engine/MapEngine/Rodex.js": [
     "v=mail-zeny-20261204",
     [
@@ -238,20 +246,24 @@
     ]
   ],
   "src/UI/Components/Navigation/Navigation.css": [
-    "raw&v=ui-refresh-20261204",
+    "raw&v=navigation-move-monsters-20261206",
     [
-      "raw"
+      "raw",
+      "raw&v=ui-refresh-20261204"
     ]
   ],
   "src/UI/Components/Navigation/Navigation.html": [
-    "raw&v=ui-refresh-20261204",
+    "raw&v=navigation-move-monsters-20261206",
     [
-      "raw"
+      "raw",
+      "raw&v=ui-refresh-20261204"
     ]
   ],
   "src/UI/Components/Navigation/Navigation.js": [
-    "v=ui-refresh-20261204",
-    []
+    "v=navigation-move-monsters-20261206",
+    [
+      "v=ui-refresh-20261204"
+    ]
   ],
   "src/UI/Components/NpcStore/ShopBuy.css": [
     "raw&v=ui-refresh-20261204",
@@ -424,10 +436,11 @@
     ]
   ],
   "src/UI/Components/WorldMap/WorldMap.css": [
-    "raw&v=world-map-overview-20261205",
+    "raw&v=navigation-move-monsters-20261206",
     [
       "raw",
-      "raw&v=ui-refresh-20261204"
+      "raw&v=ui-refresh-20261204",
+      "raw&v=world-map-overview-20261205"
     ]
   ],
   "src/UI/Components/WorldMap/WorldMap.html": [
@@ -442,6 +455,10 @@
     [
       "v=ui-refresh-20261204"
     ]
+  ],
+  "src/UI/Components/WorldMap/WorldMapMonsterTooltip.js": [
+    "v=navigation-move-monsters-20261206",
+    []
   ],
   "src/UI/PopupHeading.css": [
     "raw&v=ui-refresh-20261204",

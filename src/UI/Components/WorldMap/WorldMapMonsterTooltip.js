@@ -92,12 +92,11 @@ export function renderWorldMapMonsterPanel(tooltip, monsters, visible) {
 
 		const name = String(monster.name || '').trim();
 		const amount = Math.max(0, Math.floor(Number(monster.amount) || 0));
-		const amountLabel = amount ? '[' + amount + ']' : '';
+		const amountLabel = amount ? String(amount) : '';
 		const rateLabel = String(monster.rateLabel || '').trim();
 
 		row.appendChild(createTextElement('tooltip-monster-name', name));
-		row.appendChild(createTextElement('tooltip-monster-amount', amountLabel));
-		row.title = [name, rateLabel, amountLabel].filter(Boolean).join(' ');
+		row.appendChild(createTextElement('tooltip-monster-amount', [rateLabel, amountLabel].filter(Boolean).join(' · ')));
 		list.appendChild(row);
 	}
 }

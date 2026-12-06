@@ -1544,21 +1544,14 @@ function getSelectedResultTarget(result) {
 		return null;
 	}
 
-	const spawn = result._selectedSpawn || (result.spawns && result.spawns[0]);
-	if (spawn) {
-		return {
-			mapName: normalizeMapName(spawn.mapName || result.mapName),
-			x: Number(spawn.x),
-			y: Number(spawn.y),
-			displayName: result.name || spawn.displayName || spawn.mapName
-		};
-	}
-
+	const spawn = result._selectedSpawn || result.spawns?.[0];
+	const mapName = spawn?.mapName || result.mapName;
 	return {
-		mapName: normalizeMapName(result.mapName),
-		x: Number(result.x),
-		y: Number(result.y),
-		displayName: result.name || result.mapName
+		mapName: normalizeMapName(mapName),
+		airshipMap: mapName,
+		x: Number(spawn ? spawn.x : result.x),
+		y: Number(spawn ? spawn.y : result.y),
+		displayName: result.name || spawn?.displayName || mapName
 	};
 }
 
@@ -2773,6 +2766,7 @@ Navigation.setResultsViewVisible = function setResultsViewVisible(visible) {
 	toggle.disabled = !visible && !_searchResults.length;
 	toggle.textContent = visible ? 'Map' : 'Results';
 
+	this.updateAirshipButton();
 	applyMinimizedState();
 };
 
@@ -2903,6 +2897,7 @@ Navigation.selectSearchResult = function selectSearchResult(result, item) {
 Navigation.renderSelectedResultDetail = function renderSelectedResultDetail() {
 	const root = Navigation.getRoot();
 	const detailPanel = root.querySelector('.result-detail-panel');
+	this.updateAirshipButton();
 	for (const button of root.querySelectorAll('.result-action-row .nav-action')) {
 		button.disabled = !getSelectedResultTarget(_selectedSearchResult)?.mapName;
 	}
@@ -3126,6 +3121,7 @@ Navigation.navigateToSearchResult = function navigateToSearchResult(result, clos
 		startX: currentPos.x,
 		startY: currentPos.y,
 		endMap: target.mapName,
+		airshipMap: target.airshipMap,
 		endX: target.x,
 		endY: target.y,
 		displayName: displayName,
@@ -3145,6 +3141,7 @@ Navigation.navigateToSearchResult = function navigateToSearchResult(result, clos
  * but it is not an NPC/MOB result, so it should not depend on text search.
  */
 Navigation.navigateToMap = function navigateToMap(mapName, displayName) {
+	const airshipMap = mapName;
 	mapName = normalizeMapName(mapName);
 	if (!mapName) {
 		return;
@@ -3170,6 +3167,7 @@ Navigation.navigateToMap = function navigateToMap(mapName, displayName) {
 		startX: currentPos.x,
 		startY: currentPos.y,
 		endMap: mapName,
+		airshipMap,
 		endX: point.x,
 		endY: point.y,
 		displayName: this.targetResult.name,
@@ -3464,37 +3462,41 @@ Navigation.clear = function clear() {
 	this.updateAirshipButton();
 };
 
-/**
- * Enable the Private Airship Move button while there is a target
- */
-function isCurrentDestinationMap() {
-	if (!_finalTargetData || !MapRenderer.currentMap) return false;
-	const mapKey = name =>
-		String(name || '')
-			.replace(/\.(gat|rsw)$/i, '')
-			.toLowerCase();
-	return mapKey(MapRenderer.currentMap) === mapKey(_finalTargetData.airshipMap || _finalTargetData.map);
+function getAirshipDestination(root) {
+	if (getNavigationHasResults(root)) {
+		return getSelectedResultTarget(_selectedSearchResult)?.airshipMap;
+	}
+	return _finalTargetData?.airshipMap || _finalTargetData?.map;
+}
+
+function isCurrentDestinationMap(destination) {
+	const mapKey = name => String(name || '').replace(/\.(gat|rsw)$/i, '').toLowerCase();
+	return Boolean(destination && MapRenderer.currentMap && mapKey(MapRenderer.currentMap) === mapKey(destination));
 }
 
 Navigation.updateAirshipButton = function updateAirshipButton() {
-	const root = Navigation.getRoot && Navigation.getRoot();
-	const bar = root && root.querySelector('.airship-bar');
-	const button = root && root.querySelector('.airship-move');
-	if (!bar || !button) {
-		return;
-	}
+	const root = this.getRoot();
+	const button = root?.querySelector('.airship-move');
+	if (!button) return;
+
 	const supported = PACKETVER.value >= PRIVATE_AIRSHIP_PACKETVER;
-	bar.style.display = supported ? '' : 'none';
-	button.disabled = !supported || !_finalTargetData || isCurrentDestinationMap();
-	button.title = isCurrentDestinationMap() ? 'You are already on this map' : 'Move to destination map';
+	const destination = getAirshipDestination(root);
+	const sameMap = isCurrentDestinationMap(destination);
+	button.hidden = !supported;
+	button.disabled = !supported || !destination || sameMap;
+	button.title = sameMap ? 'You are already on this map' : 'Move to destination map';
 };
 
 /**
- * Move button: fly to the target's map with the Private Airship
+ * Move to the selected destination using the Private Airship.
  */
 Navigation.onAirshipMove = function onAirshipMove() {
-	if (!_finalTargetData || PACKETVER.value < PRIVATE_AIRSHIP_PACKETVER || isCurrentDestinationMap()) {
-		return;
+	const root = this.getRoot();
+	const destination = getAirshipDestination(root);
+	if (!destination || PACKETVER.value < PRIVATE_AIRSHIP_PACKETVER || isCurrentDestinationMap(destination)) return;
+
+	if (getNavigationHasResults(root)) {
+		this.moveSelectedSearchResult(true);
 	}
 
 	if (_finalTargetData.isMonster) {
@@ -4104,7 +4106,7 @@ Navigation.navigateTo = function navigateTo(options) {
 	// refreshes pass the stored real name and NPC flag back in; a map click
 	// passes the loaded map's own name.
 	const airshipMap = String(options.airshipMap || options.endMap || '')
-		.replace(/\.gat$/, '')
+		.replace(/\.(gat|rsw)$/i, '')
 		.toLowerCase();
 	const nextFinalTarget = {
 		map: endMap,
