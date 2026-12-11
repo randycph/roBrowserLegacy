@@ -28,15 +28,16 @@
  */
 
 import { updateBankaiLightning } from './BankaiLightning.js';
-import Client from '/src/Core/Client.js';
-import DB from '/src/DB/DBManager.js';
-import ShadowTable from '/src/DB/Monsters/ShadowTable.js';
-import MountTable from '/src/DB/Jobs/MountTable.js';
-import AllMountTable from '/src/DB/Jobs/AllMountTable.js';
+import { updateBaryonChakra } from './BaryonChakra.js';
+import Client from 'Core/Client.js';
+import DB from 'DB/DBManager.js';
+import ShadowTable from 'DB/Monsters/ShadowTable.js';
+import MountTable from 'DB/Jobs/MountTable.js';
+import AllMountTable from 'DB/Jobs/AllMountTable.js';
 import EntityAction from './EntityAction.js';
-import PACKETVER from '/src/Network/PacketVerManager.js';
-import JobConst from '/src/DB/Jobs/JobConst.js';
-import GR2ModelRenderer from '/src/Renderer/GR2/GR2ModelRenderer.js';
+import PACKETVER from 'Network/PacketVerManager.js';
+import JobConst from 'DB/Jobs/JobConst.js';
+import GR2ModelRenderer from 'Renderer/GR2/GR2ModelRenderer.js';
 
 // Client directory the GR2 3D-mob models resolve against (GR2ModelRenderer fetches from here).
 const GR2_MODEL_ROOT = 'data/model/3dmob/';
@@ -277,13 +278,13 @@ function UpdateBody(job) {
 	// shows the headless admin sprite instead of the monster.
 	const showAdminSprite = this.isAdmin && !shouldSuppressHead.call(this);
 	let path = showAdminSprite ? DB.getAdminPath(this._sex) : DB.getBodyPath(job, this._sex);
-	const fullBodyRobeCostume = (this._robe === 30001 || this._robe === 30002 || this._robe === 30003) && job === JobConst.RANGER_B && this._sex === 1 && !this.costume && !isTransformation;
+	const fullBodyRobeCostume = (this._costumeLook === 30001 || this._costumeLook === 30002 || this._robe === 30003) && job === JobConst.RANGER_B && this._sex === 1 && !this.costume && !isTransformation;
 	if (fullBodyRobeCostume) {
 		path = this._robe === 30003
 			? 'data/sprite/rf_costumes/ichigo_bankai_ranger_m_v5'
 			: 'data/sprite/rf_costumes/hokage_ranger_m_v1';
 	}
-	const bankaiAllJobs = this._robe === 30004 && DB.isPlayer(job) && !isTransformation && !this._bankaiFallback;
+	const bankaiAllJobs = this._costumeLook === 30004 && DB.isPlayer(job) && !isTransformation && !this._bankaiFallback;
 	if (bankaiAllJobs) {
 		const basePath = DB.getBodyPath(job, this._sex);
 		const gender = this._sex === 1 ? 'b3b2' : 'bfa9';
@@ -429,7 +430,7 @@ function UpdateBody(job) {
 			this.shield = this._shield;
 		}.bind(this),
 		bankaiAllJobs ? function () {
-			if (this._bodyRequestSeq !== bodyRequestSeq || this._robe !== 30004) return;
+			if (this._bodyRequestSeq !== bodyRequestSeq || this._costumeLook !== 30004) return;
 			this._bankaiFallback = true;
 			this.job = this._job;
 		}.bind(this) : null,
@@ -568,10 +569,28 @@ function UpdateBodyStyle(look) {
 	let path;
 	let Entity;
 
+	// Outfit markers arrive independently from the garment look.
+	if (look === 30001 || look === 30002 || look === 30004) {
+		if (this._costumeLook === look) return;
+		this._costumeLook = look;
+		this._bankaiFallback = false;
+		updateBankaiLightning(this, look);
+		if (this._job >= 0) this.job = this._job;
+		return;
+	}
+	if (this._costumeLook) {
+		this._costumeLook = 0;
+		this._bankaiFallback = false;
+		updateBankaiLightning(this, this._robe);
+		this._body = look;
+		if (this._job >= 0) this.job = this._job;
+		return;
+	}
+
 	if (look < 0) {
 		return;
 	}
-	if (((this._robe === 30001 || this._robe === 30002 || this._robe === 30003) && this._job === JobConst.RANGER_B && this._sex === 1) || (this._robe === 30004 && !this._bankaiFallback)) {
+	if (((this._costumeLook === 30001 || this._costumeLook === 30002 || this._robe === 30003) && this._job === JobConst.RANGER_B && this._sex === 1) || (this._costumeLook === 30004 && !this._bankaiFallback)) {
 		this._body = look;
 		return;
 	}
@@ -579,7 +598,7 @@ function UpdateBodyStyle(look) {
 	setTimeout(
 		function () {
 			this._body = look;
-			if (((this._robe === 30001 || this._robe === 30002 || this._robe === 30003) && this._job === JobConst.RANGER_B && this._sex === 1) || (this._robe === 30004 && !this._bankaiFallback)) return;
+			if (((this._costumeLook === 30001 || this._costumeLook === 30002 || this._robe === 30003) && this._job === JobConst.RANGER_B && this._sex === 1) || (this._costumeLook === 30004 && !this._bankaiFallback)) return;
 			let job = this._job;
 			let cashMountCostume = false;
 			if (PACKETVER.value <= 20231220) {
@@ -755,7 +774,10 @@ function UpdateGeneric(type, func, fallback) {
 		const requestedJob = this.job;
 		const requestedSex = this._sex;
 		this['_' + type] = val > 0 ? val : 0;
-		if (type === 'robe') updateBankaiLightning(this, this._robe);
+		if (type === 'robe') {
+			updateBankaiLightning(this, this._costumeLook || this._robe);
+			updateBaryonChakra(this, this._robe);
+		}
 		const isCurrentRequest = () =>
 			_this._viewRequestSeq[type] === requestId && _this.job === requestedJob && _this._sex === requestedSex;
 		if (this.files[type]) {
@@ -763,12 +785,12 @@ function UpdateGeneric(type, func, fallback) {
 			this.files[type].act = null;
 			this.files[type].pal = null;
 		}
-		if (type === 'robe' && (val === 30001 || val === 30002 || val === 30003 || val === 30004 || previousRobe === 30001 || previousRobe === 30002 || previousRobe === 30003 || previousRobe === 30004)) {
+		if (type === 'robe' && (val === 30003 || previousRobe === 30003)) {
 			this._bankaiFallback = false;
 			if (this._job >= 0) this.job = this._job;
-			// This appearance value signals the armor body costume, not a garment sprite.
-			if (val === 30001 || val === 30002 || val === 30003 || val === 30004) return;
+			if (val === 30003) return;
 		}
+
 		if (type === 'weapon' && this.files.weapon_trail) {
 			this.files.weapon_trail.spr = null;
 			this.files.weapon_trail.act = null;
@@ -1006,7 +1028,7 @@ export default function Init() {
 	this._body = this._job;
 	Object.defineProperty(this, 'body', {
 		get: function () {
-			return this._body;
+			return this._costumeLook || this._body;
 		},
 		set: UpdateBodyStyle
 	});

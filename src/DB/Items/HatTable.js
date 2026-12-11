@@ -8,6 +8,16 @@
  */
 
 export default {
+	30006: '_akatsuki_hat',
+	30007: '_ash_cap',
+	30008: '_raikage_hat',
+	30009: '_kazekage_hat',
+	30010: '_chopper_hat',
+	30011: '_law_hat',
+
+
+	30005: '_hokage_hat_v1',
+	30000: '_broly_hair_v1',
 	1: '_\xb0\xed\xb1\xdb',
 	2: '_\xb0\xed\xbe\xe7\xc0\xcc\xb8\xd3\xb8\xae\xb6\xec',
 	3: '_\xb1\xdb\xb7\xa1\xbd\xba',

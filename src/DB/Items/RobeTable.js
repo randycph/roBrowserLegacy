@@ -8,6 +8,9 @@
  */
 
 export default {
+
+	30012: 'baryon_cloak',
+
 	30003: 'rf_ichigo_bankai_robe_v4',
 	30002: 'rf_hokage_cloak_v4',
 	1: '\xc3\xb5\xbb\xe7\xb3\xaf\xb0\xb3',

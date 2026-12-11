@@ -1,6 +1,6 @@
 /** Manage the cosmetic lightning attached to the two Bankai robe appearances. */
 const EFFECT_ID = 'bankai-black-lightning';
-const EFFECT_PATH = 'data/sprite/rf_effects/bankai_black_lightning_v1';
+const EFFECT_PATH = 'data/sprite/rf_effects/bankai_black_lightning_v2';
 const BANKAI_LOOKS = new Set([30003, 30004]);
 
 export function clearBankaiLightning(entity) {
@@ -20,6 +20,6 @@ export function updateBankaiLightning(entity, robeLook) {
 		delay: 130,
 		renderBefore: true,
 		ignoreShadow: true,
-		isValid: () => entity._bankaiLightningRevision === revision && entity._robe === robeLook
+		isValid: () => entity._bankaiLightningRevision === revision && (entity._costumeLook || entity._robe) === robeLook
 	});
 }

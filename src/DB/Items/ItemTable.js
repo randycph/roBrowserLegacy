@@ -7,6 +7,98 @@
  */
 
 export default {
+	990013: {
+		identifiedDisplayName: "Costume Baryon Mode Cloak",
+		unidentifiedDisplayName: "Costume Baryon Mode Cloak",
+		identifiedResourceName: "baryon_cloak",
+		unidentifiedResourceName: "baryon_cloak",
+		identifiedDescriptionName: ["A cloak of pure, blazing chakra. Golden light erupts from the wearer in violent waves,", "with black sparks that crackle like a bijuu's rage. Those who stand before it feel their", "strength drain away.", "Type: Costume", "Location: Garment", "Weight: 10", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["A cloak of pure, blazing chakra. Golden light erupts from the wearer in violent waves,", "with black sparks that crackle like a bijuu's rage. Those who stand before it feel their", "strength drain away.", "Type: Costume", "Location: Garment", "Weight: 10", "Equipped by: All Jobs"],
+		ClassNum: 30012,
+		slotCount: 0,
+		costume: true
+	},
+
+
+	990007: {
+		identifiedDisplayName: "Costume Akatsuki Hat",
+		unidentifiedDisplayName: "Costume Akatsuki Hat",
+		identifiedResourceName: "akatsuki_hat",
+		unidentifiedResourceName: "akatsuki_hat",
+		identifiedDescriptionName: ["A conical straw hat worn by a notorious band of wandering ninja. Its tiny bells chime softly with every step.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["A conical straw hat worn by a notorious band of wandering ninja. Its tiny bells chime softly with every step.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		ClassNum: 30006,
+		slotCount: 0,
+		costume: true
+	},
+	990008: {
+		identifiedDisplayName: "Costume Ash Cap",
+		unidentifiedDisplayName: "Costume Ash Cap",
+		identifiedResourceName: "ash_cap",
+		unidentifiedResourceName: "ash_cap",
+		identifiedDescriptionName: ["A red and white cap worn by a young trainer who dreams of becoming a master. Wearing it fills you with the urge to begin a journey.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["A red and white cap worn by a young trainer who dreams of becoming a master. Wearing it fills you with the urge to begin a journey.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		ClassNum: 30007,
+		slotCount: 0,
+		costume: true
+	},
+	990009: {
+		identifiedDisplayName: "Costume Raikage Hat",
+		unidentifiedDisplayName: "Costume Raikage Hat",
+		identifiedResourceName: "raikage_hat",
+		unidentifiedResourceName: "raikage_hat",
+		identifiedDescriptionName: ["The ceremonial hat of the strongest lightning village leader. It crackles with the pride of a true shield and spear.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["The ceremonial hat of the strongest lightning village leader. It crackles with the pride of a true shield and spear.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		ClassNum: 30008,
+		slotCount: 0,
+		costume: true
+	},
+	990010: {
+		identifiedDisplayName: "Costume Kazekage Hat",
+		unidentifiedDisplayName: "Costume Kazekage Hat",
+		identifiedResourceName: "kazekage_hat",
+		unidentifiedResourceName: "kazekage_hat",
+		identifiedDescriptionName: ["The ceremonial hat of the leader of the sand village. Heavy with duty and with the sands of a hard-won peace.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["The ceremonial hat of the leader of the sand village. Heavy with duty and with the sands of a hard-won peace.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		ClassNum: 30009,
+		slotCount: 0,
+		costume: true
+	},
+	990011: {
+		identifiedDisplayName: "Costume Chopper Hat",
+		unidentifiedDisplayName: "Costume Chopper Hat",
+		identifiedResourceName: "chopper_hat",
+		unidentifiedResourceName: "chopper_hat",
+		identifiedDescriptionName: ["A little pink hat with a white cross, worn by a reindeer doctor who can cure any illness. It makes you feel an urge to eat cotton candy.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["A little pink hat with a white cross, worn by a reindeer doctor who can cure any illness. It makes you feel an urge to eat cotton candy.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		ClassNum: 30010,
+		slotCount: 0,
+		costume: true
+	},
+	990012: {
+		identifiedDisplayName: "Costume Law Hat",
+		unidentifiedDisplayName: "Costume Law Hat",
+		identifiedResourceName: "law_hat",
+		unidentifiedResourceName: "law_hat",
+		identifiedDescriptionName: ["A fluffy spotted hat worn by a cold-blooded surgeon of death. Surprisingly warm.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		unidentifiedDescriptionName: ["A fluffy spotted hat worn by a cold-blooded surgeon of death. Surprisingly warm.", "Type: Costume", "Location: Upper", "Weight: 10", "Required Level: none", "Equipped by: All Jobs"],
+		ClassNum: 30011,
+		slotCount: 0,
+		costume: true
+	},
+
+
+	990006: {
+		identifiedDisplayName: 'Costume Hokage Hat',
+		unidentifiedDisplayName: 'Costume Hokage Hat',
+		identifiedResourceName: 'hokage_hat_v1',
+		unidentifiedResourceName: 'hokage_hat_v1',
+		identifiedDescriptionName: ['A ceremonial Hokage hat with red trim.', 'Costume headgear; no stat bonuses.'],
+		unidentifiedDescriptionName: ['A ceremonial Hokage hat with red trim.'],
+		ClassNum: 30005,
+		slotCount: 0,
+		costume: true
+	},
 	990005: {
 		identifiedDisplayName: 'Costume Bankai Robe',
 		unidentifiedDisplayName: 'Costume Bankai Robe',

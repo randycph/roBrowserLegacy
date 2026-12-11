@@ -9,16 +9,17 @@
  */
 
 import { clearBankaiLightning } from './BankaiLightning.js';
-import Altitude from '/src/Renderer/Map/Altitude.js';
-import Session from '/src/Engine/SessionStorage.js';
-import Client from '/src/Core/Client.js';
-import glMatrix from '/src/Utils/gl-matrix.js';
+import { clearBaryonChakra } from './BaryonChakra.js';
+import Altitude from 'Renderer/Map/Altitude.js';
+import Session from 'Engine/SessionStorage.js';
+import Client from 'Core/Client.js';
+import glMatrix from 'Utils/gl-matrix.js';
 
-import DB from '/src/DB/DBManager.js';
-import StatusState from '/src/DB/Status/StatusState.js';
+import DB from 'DB/DBManager.js';
+import StatusState from 'DB/Status/StatusState.js';
 
 // Example mixins (these would be imported from other files)
-import entityControl from '/src/Controls/EntityControl.js';
+import entityControl from 'Controls/EntityControl.js';
 import entityAction from './EntityAction.js';
 import entityCast from './EntityCast.js';
 import entityLife from './EntityLife.js';
@@ -35,7 +36,7 @@ import entityAnimations from './EntityAnimations.js';
 import entityAura from './EntityAura.js';
 import entityDropEffect from './EntityDropEffect.js';
 import entityEmblem from './EntityEmblem.js';
-import EntityManager from '/src/Renderer/EntityManager.js';
+import EntityManager from 'Renderer/EntityManager.js';
 
 const vec3 = glMatrix.vec3;
 const mat4 = glMatrix.mat4;
@@ -451,6 +452,7 @@ class Entity {
 		this.room.clean();
 		this.attachments.remove('lockon');
 		clearBankaiLightning(this);
+		clearBaryonChakra(this);
 		this.animations.free();
 		this.aura.free();
 		this.dropEffect.free();
