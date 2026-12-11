@@ -8,12 +8,12 @@
  * @author Vincent Thibault
  */
 
-import Client from 'Core/Client.js';
-import SpriteRenderer from 'Renderer/SpriteRenderer.js';
-import Camera from 'Renderer/Camera.js';
-import Ground from 'Renderer/Map/Ground.js';
-import StrEffect from 'Renderer/Effects/StrEffect.js';
-import Renderer from 'Renderer/Renderer.js';
+import Client from '/src/Core/Client.js';
+import SpriteRenderer from '/src/Renderer/SpriteRenderer.js';
+import Camera from '/src/Renderer/Camera.js';
+import Ground from '/src/Renderer/Map/Ground.js';
+import StrEffect from '/src/Renderer/Effects/StrEffect.js';
+import Renderer from '/src/Renderer/Renderer.js';
 
 // Default fog for STR attachments
 const _defaultFog = {
@@ -111,6 +111,7 @@ class AttachmentManager {
 		Client.loadFile(
 			attachment.spr,
 			function onLoad() {
+				if (typeof attachment.isValid === 'function' && !attachment.isValid()) return;
 				attachment.startTick = Renderer.tick || Date.now();
 				this.list.push(attachment);
 			}.bind(this),

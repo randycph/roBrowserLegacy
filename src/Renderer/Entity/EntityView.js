@@ -27,15 +27,16 @@
  * @property {Object} files Asset paths container for sprite/action files
  */
 
-import Client from 'Core/Client.js';
-import DB from 'DB/DBManager.js';
-import ShadowTable from 'DB/Monsters/ShadowTable.js';
-import MountTable from 'DB/Jobs/MountTable.js';
-import AllMountTable from 'DB/Jobs/AllMountTable.js';
+import { updateBankaiLightning } from './BankaiLightning.js';
+import Client from '/src/Core/Client.js';
+import DB from '/src/DB/DBManager.js';
+import ShadowTable from '/src/DB/Monsters/ShadowTable.js';
+import MountTable from '/src/DB/Jobs/MountTable.js';
+import AllMountTable from '/src/DB/Jobs/AllMountTable.js';
 import EntityAction from './EntityAction.js';
-import PACKETVER from 'Network/PacketVerManager.js';
-import JobConst from 'DB/Jobs/JobConst.js';
-import GR2ModelRenderer from 'Renderer/GR2/GR2ModelRenderer.js';
+import PACKETVER from '/src/Network/PacketVerManager.js';
+import JobConst from '/src/DB/Jobs/JobConst.js';
+import GR2ModelRenderer from '/src/Renderer/GR2/GR2ModelRenderer.js';
 
 // Client directory the GR2 3D-mob models resolve against (GR2ModelRenderer fetches from here).
 const GR2_MODEL_ROOT = 'data/model/3dmob/';
@@ -754,6 +755,7 @@ function UpdateGeneric(type, func, fallback) {
 		const requestedJob = this.job;
 		const requestedSex = this._sex;
 		this['_' + type] = val > 0 ? val : 0;
+		if (type === 'robe') updateBankaiLightning(this, this._robe);
 		const isCurrentRequest = () =>
 			_this._viewRequestSeq[type] === requestId && _this.job === requestedJob && _this._sex === requestedSex;
 		if (this.files[type]) {

@@ -421,7 +421,7 @@
 
 				if (!document.querySelector('script[type="importmap"]')) {
 					var sharedScript = document.createElement('script');
-					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=bankai-plain-black-20261211';
+					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=bankai-lightning-20261211';
 					sharedScript.dataset.projectRoot = projectRoot;
 					sharedScript.onload = function () {
 						if (!document.querySelector('script[data-api="robrowser-main"]')) {

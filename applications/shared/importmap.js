@@ -22,12 +22,13 @@
 	});
 
 	Object.assign(imports, {
-			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=bankai-plain-black-20261211`,
-			'DB/Items/RobeTable.js': `${projectRoot}src/DB/Items/RobeTable.js?v=bankai-plain-black-20261211`,
-			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-plain-black-20261211`,
-			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-plain-black-20261211`,
-			'Renderer/Entity/EntityRender.js': `${projectRoot}src/Renderer/Entity/EntityRender.js?v=bankai-plain-black-20261211`,
-			[`${projectRoot}src/Renderer/Entity/EntityRender.js`]: `${projectRoot}src/Renderer/Entity/EntityRender.js?v=bankai-plain-black-20261211`,
+			'DB/Items/HatTable.js': `${projectRoot}src/DB/Items/HatTable.js?v=hokage-hat-fix-20261211`,
+			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=hokage-hat-fix-20261211`,
+			'DB/Items/RobeTable.js': `${projectRoot}src/DB/Items/RobeTable.js?v=hokage-hat-fix-20261211`,
+			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-lightning-20261211`,
+			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-lightning-20261211`,
+			'Renderer/Entity/EntityRender.js': `${projectRoot}src/Renderer/Entity/EntityRender.js?v=hokage-hat-fix-20261211`,
+			[`${projectRoot}src/Renderer/Entity/EntityRender.js`]: `${projectRoot}src/Renderer/Entity/EntityRender.js?v=hokage-hat-fix-20261211`,
 
 			'UI/Common.css?raw': `${projectRoot}src/UI/Common.css?raw&v=mailcards20261119`,
 
@@ -95,6 +96,15 @@
 	}
 	// Refresh edited modules and raw imports, including URLs still used by previously cached importers.
 	const clientRelease = {
+  "src/Renderer/Entity/Entity.js": ["v=bankai-lightning-20261211", []],
+  "src/Renderer/Entity/EntityView.js": ["v=bankai-lightning-20261211", ["v=hokage-hat-fix-20261211", "v=bankai-plain-black-20261211", "v=bankai-fitted-ranger-20261211"]],
+  "src/Renderer/Entity/EntityAttachments.js": ["v=bankai-lightning-20261211", []],
+  "src/Renderer/Entity/BankaiLightning.js": ["v=bankai-lightning-20261211", []],
+
+  "src/DB/Items/HatTable.js": ["v=hokage-hat-fix-20261211", ["v=hokage-hat-20261211", "v=broly-hair-20261210"]],
+  "src/DB/Items/ItemTable.js": ["v=hokage-hat-fix-20261211", ["v=hokage-hat-20261211", "v=bankai-plain-black-20261211", "v=bankai-fitted-ranger-20261211", "v=bankai-proportions-v2-20261211", "v=bankai-alljobs-20261211", "v=bankai-spr-v4-20261211", "v=broly-hair-20261210"]],
+  "src/DB/Items/ItemDatabase.js": ["v=hokage-hat-fix-20261211", []],
+  "src/DB/Jobs/ActorResourcePaths.js": ["v=hokage-hat-fix-20261211", []],
   "src/DB/DBServices.js": [
     "v=navigation-move-monsters-20261206",
     []
