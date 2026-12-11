@@ -7,6 +7,43 @@
  */
 
 export default {
+	990004: {
+		identifiedDisplayName: 'Costume Ichigo Bankai Robe',
+		unidentifiedDisplayName: 'Costume Ichigo Bankai Robe',
+		identifiedResourceName: 'rf_ichigo_bankai_robe_v4',
+		unidentifiedResourceName: 'rf_ichigo_bankai_robe_v4',
+		identifiedDescriptionName: [
+			'A black Bankai robe with crimson lining and white trim.',
+			'Equips in the shadow armor slot.',
+			'No stat bonuses.'
+		],
+		unidentifiedDescriptionName: ['A black Bankai robe with crimson lining and white trim.'],
+		ClassNum: 0,
+		slotCount: 0,
+		costume: true
+	},
+	990003: {
+		identifiedDisplayName: 'Costume Hokage Shadow Outfit',
+		unidentifiedDisplayName: 'Costume Hokage Shadow Outfit',
+		identifiedResourceName: 'rf_hokage_cloak_v4',
+		unidentifiedResourceName: 'rf_hokage_cloak_v4',
+		identifiedDescriptionName: ['A white outfit with a red flame hem.', 'Equips in the shadow armor slot.', 'No stat bonuses.'],
+		unidentifiedDescriptionName: ['A white outfit with a red flame hem.'],
+		ClassNum: 0,
+		slotCount: 0,
+		costume: true
+	},
+	990002: {
+		identifiedDisplayName: 'Costume Hokage Ranger Outfit',
+		unidentifiedDisplayName: 'Costume Hokage Ranger Outfit',
+		identifiedResourceName: 'rf_hokage_cloak_v4',
+		unidentifiedResourceName: 'rf_hokage_cloak_v4',
+		identifiedDescriptionName: ['A ceremonial Ranger outfit with a red flame hem.', 'Male Baby Ranger armor appearance.', 'No stat bonuses.'],
+		unidentifiedDescriptionName: ['A ceremonial Ranger outfit with a red flame hem.'],
+		ClassNum: 0,
+		slotCount: 0,
+		costume: true
+	},
 	501: { ClassNum: 0 },
 	502: { ClassNum: 0 },
 	503: { ClassNum: 0 },

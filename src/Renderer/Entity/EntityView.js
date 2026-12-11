@@ -275,6 +275,20 @@ function UpdateBody(job) {
 	// shows the headless admin sprite instead of the monster.
 	const showAdminSprite = this.isAdmin && !shouldSuppressHead.call(this);
 	let path = showAdminSprite ? DB.getAdminPath(this._sex) : DB.getBodyPath(job, this._sex);
+	const hokageBody =
+		(this._robe === 30001 || this._robe === 30002) &&
+		job === JobConst.RANGER_B &&
+		this._sex === 1 &&
+		!this.costume &&
+		!isTransformation;
+	const bankaiBody =
+		this._robe === 30003 &&
+		job === JobConst.RANGER_B &&
+		this._sex === 1 &&
+		!this.costume &&
+		!isTransformation;
+	if (hokageBody) path = 'data/sprite/rf_costumes/hokage_ranger_m_v1';
+	if (bankaiBody) path = 'data/sprite/rf_costumes/ichigo_bankai_ranger_m_v5';
 	const Entity = this.constructor;
 
 	// Define Object type based on its id
@@ -549,6 +563,11 @@ function UpdateBodyStyle(look) {
 	if (look < 0) {
 		return;
 	}
+	const hasFullBodyRobeCostume = this._robe === 30001 || this._robe === 30002 || this._robe === 30003;
+	if (hasFullBodyRobeCostume && this._job === JobConst.RANGER_B && this._sex === 1) {
+		this._body = look;
+		return;
+	}
 
 	setTimeout(
 		function () {
@@ -721,6 +740,7 @@ function UpdateGeneric(type, func, fallback) {
 		let path;
 		const _this = this;
 		let _val = val;
+		const previousRobe = this._robe;
 		// A later equipment, job, or sex update must own any asynchronous load callback.
 		const requestId = ((this._viewRequestSeq || (this._viewRequestSeq = {}))[type] || 0) + 1;
 		this._viewRequestSeq[type] = requestId;
@@ -733,6 +753,17 @@ function UpdateGeneric(type, func, fallback) {
 			this.files[type].spr = null;
 			this.files[type].act = null;
 			this.files[type].pal = null;
+		}
+		const hasFullBodyRobeCostume =
+			val === 30001 ||
+			val === 30002 ||
+			val === 30003 ||
+			previousRobe === 30001 ||
+			previousRobe === 30002 ||
+			previousRobe === 30003;
+		if (type === 'robe' && hasFullBodyRobeCostume) {
+			if (this._job >= 0) this.job = this._job;
+			if (val === 30001 || val === 30002 || val === 30003) return;
 		}
 		if (type === 'weapon' && this.files.weapon_trail) {
 			this.files.weapon_trail.spr = null;

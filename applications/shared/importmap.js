@@ -22,6 +22,11 @@
 	});
 
 	Object.assign(imports, {
+			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=bankai-spr-v4-20261211`,
+			'DB/Items/RobeTable.js': `${projectRoot}src/DB/Items/RobeTable.js?v=bankai-spr-v4-20261211`,
+			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-fullbody-20261211e`,
+			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-fullbody-20261211e`,
+
 			'UI/Common.css?raw': `${projectRoot}src/UI/Common.css?raw&v=mailcards20261119`,
 
 			'UI/Components/Rodex/Rodex.js': `${projectRoot}src/UI/Components/Rodex/Rodex.js?v=mailscroll20261123`,
