@@ -7,6 +7,17 @@
  */
 
 export default {
+	990005: {
+		identifiedDisplayName: 'Costume Bankai Robe',
+		unidentifiedDisplayName: 'Costume Bankai Robe',
+		identifiedResourceName: 'rf_bankai_robe_v1',
+		unidentifiedResourceName: 'rf_bankai_robe_v1',
+		identifiedDescriptionName: ['A flowing black robe with a white sash.', 'Equips in the shadow armor slot.', 'No stat bonuses.'],
+		unidentifiedDescriptionName: ['A flowing black robe with a white sash.'],
+		ClassNum: 0,
+		slotCount: 0,
+		costume: true
+	},
 	990004: {
 		identifiedDisplayName: 'Costume Ichigo Bankai Robe',
 		unidentifiedDisplayName: 'Costume Ichigo Bankai Robe',

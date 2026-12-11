@@ -215,6 +215,7 @@ function UpdateBody(job) {
 	let baseJob;
 	// Capture sequence number for stale callback detection
 	const transformationSeq = this._transformationSeq || 0;
+	const bodyRequestSeq = this._bodyRequestSeq = (this._bodyRequestSeq || 0) + 1;
 
 	// job < 0 is a "no body update" sentinel: keep the current body state untouched, including
 	// this.gr2. Intentionally not cleared here -- same as the invisible-sprite branch below
@@ -275,20 +276,22 @@ function UpdateBody(job) {
 	// shows the headless admin sprite instead of the monster.
 	const showAdminSprite = this.isAdmin && !shouldSuppressHead.call(this);
 	let path = showAdminSprite ? DB.getAdminPath(this._sex) : DB.getBodyPath(job, this._sex);
-	const hokageBody =
-		(this._robe === 30001 || this._robe === 30002) &&
-		job === JobConst.RANGER_B &&
-		this._sex === 1 &&
-		!this.costume &&
-		!isTransformation;
-	const bankaiBody =
-		this._robe === 30003 &&
-		job === JobConst.RANGER_B &&
-		this._sex === 1 &&
-		!this.costume &&
-		!isTransformation;
-	if (hokageBody) path = 'data/sprite/rf_costumes/hokage_ranger_m_v1';
-	if (bankaiBody) path = 'data/sprite/rf_costumes/ichigo_bankai_ranger_m_v5';
+	const fullBodyRobeCostume = (this._robe === 30001 || this._robe === 30002 || this._robe === 30003) && job === JobConst.RANGER_B && this._sex === 1 && !this.costume && !isTransformation;
+	if (fullBodyRobeCostume) {
+		path = this._robe === 30003
+			? 'data/sprite/rf_costumes/ichigo_bankai_ranger_m_v5'
+			: 'data/sprite/rf_costumes/hokage_ranger_m_v1';
+	}
+	const bankaiAllJobs = this._robe === 30004 && DB.isPlayer(job) && !isTransformation && !this._bankaiFallback;
+	if (bankaiAllJobs) {
+		const basePath = DB.getBodyPath(job, this._sex);
+		const gender = this._sex === 1 ? 'b3b2' : 'bfa9';
+		const file = basePath && basePath.slice(basePath.lastIndexOf('/') + 1);
+		const jobName = file && file.slice(0, -3);
+		const hex = jobName && Array.from(jobName, c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+		if (job === JobConst.RANGER_B && this._sex === 1) path = 'data/sprite/rf_costumes/bankai_fitted_ranger_v2';
+		else if (hex) path = `data/sprite/rf_costumes/ichigo_shadow_v2/${DB.isDoram(job) ? 'doram' : 'human'}/${gender}/${hex}`;
+	}
 	const Entity = this.constructor;
 
 	// Define Object type based on its id
@@ -404,7 +407,7 @@ function UpdateBody(job) {
 		path + '.spr',
 		function () {
 			// Check if callback is stale (transformation changed while callback was pending)
-			const isStaleCallback = this._transformationSeq && this._transformationSeq > transformationSeq;
+			const isStaleCallback = this._bodyRequestSeq !== bodyRequestSeq || (this._transformationSeq && this._transformationSeq > transformationSeq);
 
 			// Get current job considering transformations
 			const currentJob = getEffectiveJob.call(this);
@@ -424,14 +427,18 @@ function UpdateBody(job) {
 			this.weapon = this._weapon;
 			this.shield = this._shield;
 		}.bind(this),
-		null,
+		bankaiAllJobs ? function () {
+			if (this._bodyRequestSeq !== bodyRequestSeq || this._robe !== 30004) return;
+			this._bankaiFallback = true;
+			this.job = this._job;
+		}.bind(this) : null,
 		{
 			to_rgba: this.objecttype !== Entity.TYPE_PC
 		}
 	);
 
 	// Refresh costume
-	if (PACKETVER.value > 20141022 && this._body > 0) {
+	if (!fullBodyRobeCostume && !bankaiAllJobs && PACKETVER.value > 20141022 && this._body > 0) {
 		this.body = this._body;
 	}
 }
@@ -563,8 +570,7 @@ function UpdateBodyStyle(look) {
 	if (look < 0) {
 		return;
 	}
-	const hasFullBodyRobeCostume = this._robe === 30001 || this._robe === 30002 || this._robe === 30003;
-	if (hasFullBodyRobeCostume && this._job === JobConst.RANGER_B && this._sex === 1) {
+	if (((this._robe === 30001 || this._robe === 30002 || this._robe === 30003) && this._job === JobConst.RANGER_B && this._sex === 1) || (this._robe === 30004 && !this._bankaiFallback)) {
 		this._body = look;
 		return;
 	}
@@ -572,6 +578,7 @@ function UpdateBodyStyle(look) {
 	setTimeout(
 		function () {
 			this._body = look;
+			if (((this._robe === 30001 || this._robe === 30002 || this._robe === 30003) && this._job === JobConst.RANGER_B && this._sex === 1) || (this._robe === 30004 && !this._bankaiFallback)) return;
 			let job = this._job;
 			let cashMountCostume = false;
 			if (PACKETVER.value <= 20231220) {
@@ -754,16 +761,11 @@ function UpdateGeneric(type, func, fallback) {
 			this.files[type].act = null;
 			this.files[type].pal = null;
 		}
-		const hasFullBodyRobeCostume =
-			val === 30001 ||
-			val === 30002 ||
-			val === 30003 ||
-			previousRobe === 30001 ||
-			previousRobe === 30002 ||
-			previousRobe === 30003;
-		if (type === 'robe' && hasFullBodyRobeCostume) {
+		if (type === 'robe' && (val === 30001 || val === 30002 || val === 30003 || val === 30004 || previousRobe === 30001 || previousRobe === 30002 || previousRobe === 30003 || previousRobe === 30004)) {
+			this._bankaiFallback = false;
 			if (this._job >= 0) this.job = this._job;
-			if (val === 30001 || val === 30002 || val === 30003) return;
+			// This appearance value signals the armor body costume, not a garment sprite.
+			if (val === 30001 || val === 30002 || val === 30003 || val === 30004) return;
 		}
 		if (type === 'weapon' && this.files.weapon_trail) {
 			this.files.weapon_trail.spr = null;
@@ -945,13 +947,7 @@ function UpdateGeneric(type, func, fallback) {
 					} else if (type === 'robe' && !final) {
 						const fallbackPath = DB.getRobePathNoSex(val, _this.job, _this._sex);
 						if (fallbackPath) {
-							Client.loadFile(fallbackPath + '.spr', function () {
-								_this['_' + type] = _val;
-								if (!shouldSuppressHead.call(_this)) {
-									_this.files[type].spr = fallbackPath + '.spr';
-									_this.files[type].act = filepath + '.act';
-								}
-							});
+							LoadView(fallbackPath, true);
 						}
 					}
 				},

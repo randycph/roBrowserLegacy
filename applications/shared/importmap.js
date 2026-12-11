@@ -22,10 +22,12 @@
 	});
 
 	Object.assign(imports, {
-			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=bankai-spr-v4-20261211`,
-			'DB/Items/RobeTable.js': `${projectRoot}src/DB/Items/RobeTable.js?v=bankai-spr-v4-20261211`,
-			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-fullbody-20261211e`,
-			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-fullbody-20261211e`,
+			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=bankai-plain-black-20261211`,
+			'DB/Items/RobeTable.js': `${projectRoot}src/DB/Items/RobeTable.js?v=bankai-plain-black-20261211`,
+			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-plain-black-20261211`,
+			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=bankai-plain-black-20261211`,
+			'Renderer/Entity/EntityRender.js': `${projectRoot}src/Renderer/Entity/EntityRender.js?v=bankai-plain-black-20261211`,
+			[`${projectRoot}src/Renderer/Entity/EntityRender.js`]: `${projectRoot}src/Renderer/Entity/EntityRender.js?v=bankai-plain-black-20261211`,
 
 			'UI/Common.css?raw': `${projectRoot}src/UI/Common.css?raw&v=mailcards20261119`,
 
