@@ -421,7 +421,7 @@
 
 				if (!document.querySelector('script[type="importmap"]')) {
 					var sharedScript = document.createElement('script');
-					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=baryon-cloak-20261212';
+					sharedScript.src = projectRoot + 'applications/shared/importmap.js?v=baryon-pants-v3-20261212';
 					sharedScript.dataset.projectRoot = projectRoot;
 					sharedScript.onload = function () {
 						if (!document.querySelector('script[data-api="robrowser-main"]')) {

@@ -23,10 +23,10 @@
 
 	Object.assign(imports, {
 			'DB/Items/HatTable.js': `${projectRoot}src/DB/Items/HatTable.js?v=six-hats-20261212`,
-			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=baryon-cloak-20261212`,
+			'DB/Items/ItemTable.js': `${projectRoot}src/DB/Items/ItemTable.js?v=baryon-ranger-20261212`,
 			'DB/Items/RobeTable.js': `${projectRoot}src/DB/Items/RobeTable.js?v=baryon-cloak-20261212`,
-			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=baryon-cloak-20261212`,
-			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=baryon-cloak-20261212`,
+			'Renderer/Entity/EntityView.js': `${projectRoot}src/Renderer/Entity/EntityView.js?v=baryon-pants-v3-20261212`,
+			[`${projectRoot}src/Renderer/Entity/EntityView.js`]: `${projectRoot}src/Renderer/Entity/EntityView.js?v=baryon-pants-v3-20261212`,
 			'Renderer/Entity/EntityRender.js': `${projectRoot}src/Renderer/Entity/EntityRender.js?v=hokage-hat-fix-20261211`,
 			[`${projectRoot}src/Renderer/Entity/EntityRender.js`]: `${projectRoot}src/Renderer/Entity/EntityRender.js?v=hokage-hat-fix-20261211`,
 
@@ -96,15 +96,15 @@
 	}
 	// Refresh edited modules and raw imports, including URLs still used by previously cached importers.
 	const clientRelease = {
-  "src/Renderer/Entity/BaryonChakra.js": ["v=baryon-cloak-20261212", []],
+  "src/Renderer/Entity/BaryonChakra.js": ["v=baryon-ranger-20261212", ["v=baryon-cloak-20261212", ]],
   "src/DB/Items/RobeTable.js": ["v=baryon-cloak-20261212", ["v=hokage-hat-fix-20261211"]],
   "src/Renderer/Entity/Entity.js": ["v=baryon-cloak-20261212", ["v=outfit-wings-20261212", "v=bankai-lightning-v2-20261212", "v=bankai-lightning-20261211"]],
-  "src/Renderer/Entity/EntityView.js": ["v=baryon-cloak-20261212", ["v=outfit-wings-20261212", "v=bankai-lightning-v2-20261212", "v=bankai-lightning-20261211", "v=hokage-hat-fix-20261211", "v=bankai-plain-black-20261211", "v=bankai-fitted-ranger-20261211"]],
+  "src/Renderer/Entity/EntityView.js": ["v=baryon-pants-v3-20261212", ["v=baryon-mode-v2-20261212", "v=baryon-ranger-20261212", "v=baryon-cloak-20261212", "v=outfit-wings-20261212", "v=bankai-lightning-v2-20261212", "v=bankai-lightning-20261211", "v=hokage-hat-fix-20261211", "v=bankai-plain-black-20261211", "v=bankai-fitted-ranger-20261211"]],
   "src/Renderer/Entity/EntityAttachments.js": ["v=outfit-wings-20261212", ["v=bankai-lightning-v2-20261212", "v=bankai-lightning-20261211"]],
   "src/Renderer/Entity/BankaiLightning.js": ["v=outfit-wings-20261212", ["v=bankai-lightning-v2-20261212", "v=bankai-lightning-20261211"]],
 
   "src/DB/Items/HatTable.js": ["v=six-hats-20261212", ["v=hokage-hat-fix-20261211", "v=hokage-hat-20261211", "v=broly-hair-20261210"]],
-  "src/DB/Items/ItemTable.js": ["v=baryon-cloak-20261212", ["v=six-hats-20261212", "v=hokage-hat-fix-20261211", "v=hokage-hat-20261211", "v=bankai-plain-black-20261211", "v=bankai-fitted-ranger-20261211", "v=bankai-proportions-v2-20261211", "v=bankai-alljobs-20261211", "v=bankai-spr-v4-20261211", "v=broly-hair-20261210"]],
+  "src/DB/Items/ItemTable.js": ["v=baryon-ranger-20261212", ["v=baryon-cloak-20261212", "v=six-hats-20261212", "v=hokage-hat-fix-20261211", "v=hokage-hat-20261211", "v=bankai-plain-black-20261211", "v=bankai-fitted-ranger-20261211", "v=bankai-proportions-v2-20261211", "v=bankai-alljobs-20261211", "v=bankai-spr-v4-20261211", "v=broly-hair-20261210"]],
   "src/DB/Items/ItemDatabase.js": ["v=hokage-hat-fix-20261211", []],
   "src/DB/Jobs/ActorResourcePaths.js": ["v=hokage-hat-fix-20261211", []],
   "src/DB/DBServices.js": [

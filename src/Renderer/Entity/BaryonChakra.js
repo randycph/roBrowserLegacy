@@ -24,6 +24,6 @@ export function updateBaryonChakra(entity, garmentLook) {
 		delay: 130,
 		renderBefore: true,
 		ignoreShadow: true,
-		isValid: () => entity._baryonChakraRevision === revision && entity._robe === garmentLook
+		isValid: () => entity._baryonChakraRevision === revision && (entity._costumeLook || entity._robe) === garmentLook
 	});
 }

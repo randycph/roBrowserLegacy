@@ -12,9 +12,9 @@ export default {
 		unidentifiedDisplayName: "Costume Baryon Mode Cloak",
 		identifiedResourceName: "baryon_cloak",
 		unidentifiedResourceName: "baryon_cloak",
-		identifiedDescriptionName: ["A cloak of pure, blazing chakra. Golden light erupts from the wearer in violent waves,", "with black sparks that crackle like a bijuu's rage. Those who stand before it feel their", "strength drain away.", "Type: Costume", "Location: Garment", "Weight: 10", "Equipped by: All Jobs"],
-		unidentifiedDescriptionName: ["A cloak of pure, blazing chakra. Golden light erupts from the wearer in violent waves,", "with black sparks that crackle like a bijuu's rage. Those who stand before it feel their", "strength drain away.", "Type: Costume", "Location: Garment", "Weight: 10", "Equipped by: All Jobs"],
-		ClassNum: 30012,
+		identifiedDescriptionName: ["A cloak of pure, blazing chakra. Golden light erupts from the wearer in violent waves,", "with black sparks that crackle like a bijuu's rage. Those who stand before it feel their", "strength drain away.", "Type: Costume", "Location: Shadow Armor", "Weight: 10", "Equipped by: Male Baby Ranger"],
+		unidentifiedDescriptionName: ["A cloak of pure, blazing chakra. Golden light erupts from the wearer in violent waves,", "with black sparks that crackle like a bijuu's rage. Those who stand before it feel their", "strength drain away.", "Type: Costume", "Location: Shadow Armor", "Weight: 10", "Equipped by: Male Baby Ranger"],
+		ClassNum: 0,
 		slotCount: 0,
 		costume: true
 	},
